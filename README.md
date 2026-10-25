@@ -18,6 +18,25 @@ In his blog post Monus, Factor, and Thinning Union Finds[^4], Philip Zucker show
 
 ## The Idea
 
+Imagine we have some category named X. X has some collection of *objects* ob(X), and some collection of *arrows* X(x, y) where x and y are objects in ob(X). The collection of *arrows* has some notion of composition that is associative, and there is some notion of an identity arrow for each object. In rust code we can write this as the following trait:
+
+```rust
+pub trait Category {
+  /// ob(X)
+  type Obj: Clone + Eq;
+  /// X(x, y)
+  type Arrow: Clone + Eq;
+
+  /// For any object in Category return the identity arrow.
+  /// The identity is an arrow that goes from obj to obj.
+  fn identity(&self, obj: &Self::Obj) -> Self::Arrow;
+
+  /// For any two arrows, return the composition g ∘ f
+  /// This operation must be associative.
+  fn compose(&self, g: &Self::Arrow, f: &Self::Arrow) -> Self::Arrow;
+}
+```
+
 
 
 [^1]: [Disjoint-set data structure](https://en.wikipedia.org/wiki/Disjoint-set_data_structure)
