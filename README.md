@@ -69,7 +69,7 @@ Is really saying the following:
 
 Or in plain English: applying B then f will go to the same place as A and applying C then g will also go to the same place as A. 
 
-This is *really weird* the more one thinks about it. This says nothing about how many objects there actually are in this category (in fact in many examples there is just one), but it does say something about the diagram we are enforcing. For ease of visualization let's assume we have the maximum number of objects possible. Then we are enforcing the following commutative diagram:
+This is *really weird*. This says nothing about how many objects there actually are in this category (in fact in many examples there is just one), but it does say something about the diagram we are enforcing. For ease of visualization let's assume we have the maximum number of objects possible. Then we are enforcing the following commutative diagram:
 <p align="center">
 <img width="405" height="269" alt="diagram" src="https://github.com/user-attachments/assets/24cc658b-42f2-4616-9815-27d4c202a93a" />
 </p>
@@ -77,6 +77,8 @@ This is *really weird* the more one thinks about it. This says nothing about how
 This means at minimum, the source of B, A, and C must all be the object X, the destination of C and the source of g must both be Z', the destination of B and the source of f must both be Y', and the destination of A, f, and g must all be X'. Of course, X, X', Y', and Z' could all be the same object (or only X and X' are the same, or only X and Y', etc), but in every case we know at minimum the above diagram holds.
 
 Note that the choice to say an edge label arrow f between nodes B and A means "traverse B then f and you get to the same place as traversing A" is arbitrary. We could just as easily say it means "traverse f then B and you get to the same place as traversing A", we just get a different diagram. If you choose the other interpretation some different interesting facts fall out. More on that later.
+
+Note also that we are enforcing an interesting invariant here. All of our known arrows (the union find nodes) have the same source object in our category. There is no other interpretation. After all we are representing commutative arrow compositions; those compositions must by definition start from the same place.
 
 Now that we know how to *interpret* what a tree means in this framework we are ready to discuss what `find` and `union` mean in categorical terms. This might seem like an odd choice, but we address `makeset` last.
 
@@ -100,11 +102,23 @@ But what does this mean for the commutative diagram? Not much. In fact both repr
   <img width="349" height="239" alt="diagram2" src="https://github.com/user-attachments/assets/45846bd4-bbbd-42bd-b0b8-65c24fd2c84a" />
 </p>
 
-If you think about it this is exactly what we want. `find` shouldn't change anything about the meaning of the tree; it's purely a performance optimization. You could argue we are drawing a new arrow from the bottom right to the top left with the label g ∘ f, but really it's the same thing in categorical terms.
+If you think about it this is exactly what we want. `find` shouldn't change anything about the meaning of the tree; it's purely a performance optimization. You could argue we are drawing a new arrow from the bottom right to the top left with the label g ∘ f, but really it's the same thing.
+
+What may be more useful to us is what `find(C)` returns. We are asking a question that's sort of the same as "what commutative arrow composition after taking arrow C arrives in the same place as A?" So we want to return a tuple with the first element being label compositions, and the second element being the root. In the case of `find(C)` this would be `(g ∘ f, A)`, which means g ∘ f ∘ C = A. This is correct.
 
 ### Union
 
-The `union` operation is where this interpretation of a union find gets very interesting, and the category theory baggage starts to earn its keep.
+The `union` operation is where this interpretation of a union find gets very interesting and the category theory baggage starts to earn its keep. At it's core, `union` simply asserts a new commutative path. For example `union(f: C::Arrow, A: usize, g: C::Arrow, B: usize)` is just asserting that f ∘ A = g ∘ B. It gets hairy when one realizes that this *isn't always possible*. The natural question then becomes "when is it possible?" Lets use a simple example to explore this. We have two trees:
+
+<p align="center">
+  <img width="180" height="122" alt="tree3 (1)" src="https://github.com/user-attachments/assets/58f7949f-1fca-4a4b-84a9-bed838eeaf91" />
+</p>
+
+These trees describe the following diagram:
+
+<p align="center">
+ 
+</p>
 
 [^1]: [Disjoint-set data structure](https://en.wikipedia.org/wiki/Disjoint-set_data_structure)
 [^2]: [Basic Category Theory](https://arxiv.org/abs/1612.09375)
