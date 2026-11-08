@@ -18,7 +18,7 @@ In his blog post Monus, Factor, and Thinning Union Finds[^4], Philip Zucker show
 
 ## The Idea
 
-
+Imagine some category $A$
 
 [^1]: [Disjoint-set data structure](https://en.wikipedia.org/wiki/Disjoint-set_data_structure)
 [^2]: [Basic Category Theory](https://arxiv.org/abs/1612.09375)
