@@ -1,6 +1,6 @@
 ## Overview
 
-This document outlines the concepts behind the this unionfind library. It does not show the actual trait implementations used, nor does it provide any formal proofs of the various ideas. It is intended purely as a reference for understanding the how to *interpret* the unionfind.
+This document outlines the concepts behind this unionfind library. It does not show the actual trait implementations used, nor does it provide any formal proofs of the various ideas. It is intended purely as a reference for understanding the how to *interpret* the unionfind.
 
 ## The Basic Idea
 
