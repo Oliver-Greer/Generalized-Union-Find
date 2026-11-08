@@ -16,7 +16,7 @@ The labeled union find structure has the potential to be useful in many tools. T
 
 In his blog post Monus, Factor, and Thinning Union Finds[^5], Philip Zucker shows many examples of union find labels that do not form a group, and even proposes a categorical view of labeled union finds near the end where ids are morphisms and union performs a pullback (he extends this to E-Graph modulo theories, but this is only one possible application). This library manifests and extends his work.
 
-For a conceptual overview of the concepts used here see [EXPLANATION.md](EXPLANATION.md)
+For a more in depth conceptual overview of the concepts used here see [EXPLANATION.md](EXPLANATION.md)
 
 
 [^1]: [Disjoint-set data structure](https://en.wikipedia.org/wiki/Disjoint-set_data_structure)
