@@ -83,13 +83,18 @@ We know that path compression will result in this tree:
  <img width="202" height="122" alt="drawing" src="https://github.com/user-attachments/assets/416dfa59-9656-45b1-849a-503c8ba24f0f" />
 </p>
 
-But what does this mean for the commutative diagram? Not much. In fact both represent the following diagram:
+But what does this mean for the commutative diagram? Not much. We go from this:
 
 <p align="center">
-  <img width="349" height="239" alt="diagram2" src="https://github.com/user-attachments/assets/45846bd4-bbbd-42bd-b0b8-65c24fd2c84a" />
+  <img width="513" height="274" alt="diagram" src="https://github.com/user-attachments/assets/d3ff95e3-f304-41e7-affa-6ef4faaa1a56" />
 </p>
 
-If you think about it this is exactly what we want. `find` shouldn't change anything about the meaning of the tree; it's purely a performance optimization. You could argue we are drawing a new arrow from the bottom right to the top left with the label g ∘ f, but really it's the same thing.
+To this:
+<p align="center">
+  <img width="341" height="249" alt="diagram" src="https://github.com/user-attachments/assets/a53e855d-a626-430f-9522-654adfae059b" />
+</p>
+
+If you think about it this is exactly what we want. `find` shouldn't change anything about the meaning of the tree; it's purely a performance optimization.
 
 What may be more useful to us is what `find(C)` returns. We are asking a question that's sort of the same as "what commutative arrow composition after taking arrow C arrives in the same place as A?" So we want to return a tuple with the first element being label compositions, and the second element being the root. In the case of `find(C)` this would be `(g ∘ f, A)`, which means g ∘ f ∘ C = A. This is correct.
 
