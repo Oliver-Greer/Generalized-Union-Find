@@ -42,7 +42,7 @@ pub struct UnionFind<C: Category> {
 }
 ```
 
-The `parents` vector may seem strange. What we are doing is representing known arrows as type `usize` because they have "known" ids, and unknown arrows as type `C::Arrow`. One can think of the known arrows as nodes, and unknown arrows as edge labels. In this formulation a tree that looks like this:
+The `parents` vector may seem strange. What we are doing is representing unknown arrows as type `usize` because they have "unknown" ids, and known arrows as type `C::Arrow`. One can think of the unknown arrows as nodes, and known arrows as edge labels. In this formulation a tree that looks like this:
 <p align="center">
   <img width="202" height="122" alt="tree" src="https://github.com/user-attachments/assets/2dd5b290-259a-4eb7-ba47-df561ad289da" />
 </p>
