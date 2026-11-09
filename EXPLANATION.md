@@ -35,9 +35,10 @@ pub struct UnionFind<C: Category> {
   pub category: C,
   /// `objects` contains all the various known objects in C.
   objects: Vec<C::Obj>,
-  /// `parents` contains unknown arrows of type `C::Arrow`
-  /// and known arrows of type `usize`
-  parents: Vec<Option<C::Arrow, usize>>,
+  /// `parents` contains known arrows of type `C::Arrow`.
+  /// and unknown arrows of type `usize`.
+  /// known arrows are edge labels and usize's are nodes.
+  parents: Vec<Option<usize, C::Arrow>>,
 }
 ```
 
