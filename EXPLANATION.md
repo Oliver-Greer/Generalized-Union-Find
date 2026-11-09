@@ -48,15 +48,15 @@ The `parents` vector may seem strange. What we are doing is representing unknown
 </p>
 Is really saying the following:
 
-* Let A, B, and C be some known arrows from some known object X in ob(C) to some other known objects X', Y', Z' in ob(C).
-* Let f and g be unknown arrows between unknown objects in ob(C).
+* Let A, B, and C be some unknown arrows from some shared source object X in ob(C) to some other objects X', Y', Z' in ob(C).
+* Let f and g be known arrows between objects in ob(C).
 * Then there is a commutative relationship between arrow compositions that says that:
-  - f ∘ B = A
-  - g ∘ C = A
+  - f ∘ A = B
+  - g ∘ A = C
 
-Or in plain English: applying B then f will go to the same place as A and applying C then g will also go to the same place as A. 
+Or in plain English: applying A then f will go to the same place as B and applying A then g will go to the same place as C. 
 
-This is *really weird*. This says nothing about how many objects there actually are in this category (in fact in many examples there is just one), but it does say something about the diagram we are enforcing. For ease of visualization let's assume we have the maximum number of objects possible. Then we are enforcing the following commutative diagram:
+This says nothing about how many objects there actually are in this category (in fact in many examples there is just one), but it does say something about the diagram we are enforcing. For ease of visualization let's assume we have the maximum number of objects possible. Then we are enforcing the following commutative diagram:
 <p align="center">
 <img width="405" height="269" alt="diagram" src="https://github.com/user-attachments/assets/24cc658b-42f2-4616-9815-27d4c202a93a" />
 </p>
