@@ -58,14 +58,14 @@ Or in plain English: applying A then f will go to the same place as B and applyi
 
 This says nothing about how many objects there actually are in this category (in fact in many examples there is just one), but it does say something about the diagram we are enforcing. For ease of visualization let's assume we have the maximum number of objects possible. Then we are enforcing the following commutative diagram:
 <p align="center">
-<img width="405" height="269" alt="diagram" src="https://github.com/user-attachments/assets/24cc658b-42f2-4616-9815-27d4c202a93a" />
+<img width="388" height="287" alt="diagram" src="https://github.com/user-attachments/assets/fab0cb9f-8c42-4541-80df-5e16668bcb8f" />
 </p>
 
-This means at minimum, the source of B, A, and C must all be the object X, the destination of C and the source of g must both be Z', the destination of B and the source of f must both be Y', and the destination of A, f, and g must all be X'. Of course, X, X', Y', and Z' could all be the same object (or only X and X' are the same, or only X and Y', etc), but in every case we know at minimum the above diagram holds.
+This means at minimum, the source of B, A, and C must all be the object X, the destination of C and g must both be Z', the destination of B and f must both be Y', and the destination of A, and the source of f and g must all be X'. Of course, X, X', Y', and Z' could all be the same object (or only X and X' are the same, or only X and Y', etc), but in every case we know at minimum the above diagram holds.
 
-Note that the choice to say an edge label arrow f between nodes B and A means "traverse B then f and you get to the same place as traversing A" is arbitrary. We could just as easily say it means "traverse f then B and you get to the same place as traversing A", we just get a different diagram. If you choose the other interpretation some different interesting facts fall out. More on that later.
+Note that the choice to say an edge label arrow f between nodes B and A means "traverse A then f and you get to the same place as traversing B" is arbitrary. We could just as easily say it means "traverse B then f and you get to the same place as traversing A", we just get a different diagram. If you choose the other interpretation some different interesting facts fall out. More on that later.
 
-Note also that we are enforcing an interesting invariant here. All of our known arrows (the union find nodes) have the same source object in our category. There is no other interpretation. After all we are representing commutative arrow compositions; those compositions must by definition start from the same place.
+Note also that we are enforcing an interesting invariant here. All of our unknown arrows (the union find nodes) have the same source object in our category. There is no other interpretation. After all we are representing commutative arrow compositions; those compositions must by definition start from the same place.
 
 Now that we know how to *interpret* what a tree means in this framework we are ready to discuss what `find` and `union` mean in categorical terms. This might seem like an odd choice, but we address `makeset` last.
 
@@ -80,7 +80,7 @@ Now that we know how to *interpret* what a tree means in this framework we are r
 We know that path compression will result in this tree:
 
 <p align="center">
- <img width="197" height="122" alt="tree3" src="https://github.com/user-attachments/assets/f16a0059-18a5-41ad-87c7-6e30598de21e" />
+ <img width="202" height="122" alt="drawing" src="https://github.com/user-attachments/assets/416dfa59-9656-45b1-849a-503c8ba24f0f" />
 </p>
 
 But what does this mean for the commutative diagram? Not much. In fact both represent the following diagram:
