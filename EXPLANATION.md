@@ -67,7 +67,11 @@ Note that the choice to say an edge label arrow f between nodes B and A means "t
 
 Note also that we are enforcing an interesting invariant here. All of our unknown arrows (the union find nodes) have the same source object in our category. There is no other interpretation. After all we are representing commutative arrow compositions; those compositions must by definition start from the same place.
 
-Now that we know how to *interpret* what a tree means in this framework we are ready to discuss what `find` and `union` mean in categorical terms. This might seem like an odd choice, but we address `makeset` last.
+Now that we know how to *interpret* what a tree means in this framework we are ready to discuss what `find` and `union` mean in categorical terms.
+
+### Makeset
+
+
 
 ### Find
 
@@ -128,8 +132,16 @@ We are now tasked with the following problem: find a diagram that consists of on
 
 For the group union find case this is trivial; since all label arrows have an inverse, we can simply draw an arrow from the destination of A to the destination of C, labeled with (h ∘ g)<sup> -1</sup> ∘ (k ∘ f). We could also choose the other direction.
 
-For labels that do not have inverses, like factor union find, it isn't as simple. It is possible however if we allow the union find the ability to create new nodes during union. Then we could compute the pullback of (h ∘ g) and (k ∘ f). This would give us the following diagram:
+For labels that do not have inverses, like factor union find, it isn't as simple. It is possible however if we give the union find the ability to create new nodes during union (`makeset`). Then we could compute the pullback of (h ∘ g) and (k ∘ f). This would give us the following diagram:
 
 <p align="center">
-
+  <img width="738" height="538" alt="diagram" src="https://github.com/user-attachments/assets/c7cae8a6-3e37-4a80-a6cb-dfcfd13d5288" />
 </p>
+
+Here the new node is E, and it must be unique up to isomorphism.
+
+## Conclusion
+
+In general we have shown that labels that form categories with pullbacks can have their limits stored in a labeled union find. This general construction covers group union find, factor union find, thinning union find, as well as many other interesting cases.
+
+In the `examples/` folder we have a number of examples of using this library, including versions of group union find and factor union find. We've also included the description of each of these in categorical terms. Keep in mind that the actual library does not use the traits shown above.
