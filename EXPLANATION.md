@@ -100,7 +100,7 @@ What may be more useful to us is what `find(C)` returns. We are asking a questio
 
 ### Union
 
-The `union` operation is where this interpretation of a union find gets very interesting and the category theory baggage starts to earn its keep. At it's core, `union` simply asserts a new commutative path. For example `union(f: C::Arrow, A: usize, g: C::Arrow, B: usize)` is just asserting that f ∘ A = g ∘ B. It gets hairy when one realizes that this *isn't always possible*. The natural question then becomes "when is it possible?" Lets use a simple example to explore this. We have two trees:
+The `union` operation is where this interpretation of a union find gets very interesting and the category theory baggage starts to earn its keep. At it's core, `union` simply asserts a new commutative path. For example `union(f: C::Arrow, A: usize, g: C::Arrow, B: usize)` is just asserting that f ∘ A = g ∘ B. It gets hairy when one realizes that this *isn't always possible* to represent in the union find forest. The natural question then becomes "when is it possible?" Lets use a simple example to explore this. We have two trees:
 
 <p align="center">
   <img width="180" height="122" alt="tree3 (1)" src="https://github.com/user-attachments/assets/58f7949f-1fca-4a4b-84a9-bed838eeaf91" />
@@ -110,4 +110,16 @@ These trees describe the following diagram (it's drawn this way for a reason):
 
 <p align="center">
  <img width="758" height="556" alt="diagram" src="https://github.com/user-attachments/assets/1b7524dd-f2a3-4fc7-b7d4-5b1e313665fe" />
+</p>
+
+Now let's call `union(h: C::Arrow, D: usize, k: C::Arrow, B: usize)` which asserts that h ∘ D = k ∘ B. This is asserting the following diagram, which may not be possible to store directly (dotted lines are implied, not stored):
+
+<p align="center">
+ <img width="778" height="552" alt="diagram" src="https://github.com/user-attachments/assets/2cda021e-778b-4e36-8628-baf9fd324d71" />
+</p>
+
+The first thing that happens is that we call `find` on `D` and `B`. This let's us substitute in f ∘ A for B and g ∘ C for D, giving an assertion (h ∘ g) ∘ C = (k ∘ f) ∘ A and the implied diagram:
+
+<p align="center">
+ <img width="734" height="527" alt="diagram" src="https://github.com/user-attachments/assets/7ed33d7e-7bc9-4412-9960-393d5a54369e" />
 </p>
