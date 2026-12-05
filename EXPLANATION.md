@@ -106,8 +106,8 @@ The `union` operation is where this interpretation of a union find gets very int
   <img width="180" height="122" alt="tree3 (1)" src="https://github.com/user-attachments/assets/58f7949f-1fca-4a4b-84a9-bed838eeaf91" />
 </p>
 
-These trees describe the following diagram:
+These trees describe the following diagram (it's drawn this way for a reason):
 
 <p align="center">
- <img width="530" height="440" alt="diagram" src="https://github.com/user-attachments/assets/48cdc286-0b2a-4c6c-9789-673fc0e543d3" />
+ <img width="758" height="556" alt="diagram" src="https://github.com/user-attachments/assets/1b7524dd-f2a3-4fc7-b7d4-5b1e313665fe" />
 </p>
