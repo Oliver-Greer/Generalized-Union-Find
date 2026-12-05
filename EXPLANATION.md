@@ -123,3 +123,13 @@ The first thing that happens is that we call `find` on `D` and `B`. This let's u
 <p align="center">
  <img width="734" height="527" alt="diagram" src="https://github.com/user-attachments/assets/7ed33d7e-7bc9-4412-9960-393d5a54369e" />
 </p>
+
+We are now tasked with the following problem: find a diagram that consists of only triangular commutative sub-diagrams out of the shared source, such that all morphisms (arrows) in the above diagram are implied.
+
+For the group union find case this is trivial; since all label arrows have an inverse, we can simply draw an arrow from the destination of A to the destination of C, labeled with (h ∘ g)<sup> -1</sup> ∘ (k ∘ f). We could also choose the other direction.
+
+For labels that do not have inverses, like factor union find, it isn't as simple. It is possible however if we allow the union find the ability to create new nodes during union. Then we could compute the pullback of (h ∘ g) and (k ∘ f). This would give us the following diagram:
+
+<p align="center">
+
+</p>
