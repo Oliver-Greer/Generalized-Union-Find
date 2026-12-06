@@ -135,7 +135,7 @@ For the group union find case this is trivial; since all label arrows have an in
 For labels that do not have inverses, like factor union find, it isn't as simple. It is possible however if we give the union find the ability to create new nodes during union (`makeset`). Then we could compute the pullback of (h ∘ g) and (k ∘ f). This would give us the following diagram:
 
 <p align="center">
-  <img width="738" height="538" alt="diagram" src="https://github.com/user-attachments/assets/c7cae8a6-3e37-4a80-a6cb-dfcfd13d5288" />
+  <img width="755" height="537" alt="diagram" src="https://github.com/user-attachments/assets/6da9dff7-732f-407d-82fe-af841a88afab" />
 </p>
 
 Here the new node is E, and it must be unique up to isomorphism.
