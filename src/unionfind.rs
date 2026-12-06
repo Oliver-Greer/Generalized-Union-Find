@@ -1,3 +1,1 @@
-
-
-pub struct UnionFind;
+pub struct UnionFind<L: Limits>;
