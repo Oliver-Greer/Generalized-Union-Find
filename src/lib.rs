@@ -1,13 +1,19 @@
 
 
+// ------------------
+// Public library api
+// ------------------
+
 pub mod category;
 pub mod types;
-pub mod unionfind;
+pub use crate::unionfind::UnionFind;
 
-#[cfg(feature = "testing")]
+// TODO: Uncomment the below. Only commented out for rust analyzer
+//#[cfg(feature = "testing")]
 pub mod testing;
 
 
 // -------------------
 // Private internal mods
 // -------------------
+mod unionfind;

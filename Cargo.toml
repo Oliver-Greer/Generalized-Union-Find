@@ -3,8 +3,12 @@ name = "catuf"
 version = "0.1.0"
 edition = "2024"
 
+[package.metadata.docs.rs]
+all-features = true
+
 [dependencies]
 
 [features]
 testing = []
 bigids = []
+
