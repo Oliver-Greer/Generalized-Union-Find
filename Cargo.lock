@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "UnionFindOverCategories"
+name = "catuf"
 version = "0.1.0"
