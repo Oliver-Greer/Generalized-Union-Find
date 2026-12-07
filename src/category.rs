@@ -66,7 +66,7 @@ pub trait Limits: Category {
         arr1: &Self::Arrow,
         obj2: &Self::Object,
         arr2: &Self::Arrow,
-    ) -> Option<Pullback<&Self::Arrow, &Self::Object>>;
+    ) -> Option<Pullback<Self::Arrow, Self::Object>>;
 
     ///
     fn equalizer(
@@ -74,7 +74,7 @@ pub trait Limits: Category {
         obj: &Self::Object,
         arr1: &Self::Arrow,
         arr2: &Self::Arrow,
-    ) -> Option<Equalizer<&Self::Arrow, &Self::Object>>;
+    ) -> Option<Equalizer<Self::Arrow, Self::Object>>;
 }
 
 /// CoLimits api for defining pushouts and coequalizers.
@@ -97,7 +97,7 @@ pub trait CoLimits: Category {
         arr1: &Self::Arrow,
         obj2: &Self::Object,
         arr2: &Self::Arrow,
-    ) -> Option<Pullback<&Self::Arrow, &Self::Object>>;
+    ) -> Option<Pullback<Self::Arrow, Self::Object>>;
 
     ///
     fn coequalizer(
@@ -105,15 +105,20 @@ pub trait CoLimits: Category {
         obj: &Self::Object,
         arr1: &Self::Arrow,
         arr2: &Self::Arrow,
-    ) -> Option<Equalizer<&Self::Arrow, &Self::Object>>;
+    ) -> Option<Equalizer<Self::Arrow, Self::Object>>;
 }
 
-/// This is just the opposite category as C.
+// -----------------------
+// Implementation of C^op
+// -----------------------
+
+/// This is just the opposite category as C, sometimes denoted as C<sup>op</sup>
+///
 /// This will automatically work with the Union Find.
 ///
 /// All that is required to is implement the [`CoLimits`] trait,
 /// and construct the Union Find with
-/// `UnionFind::new(Op(SomethingImplementingCoLimits)`.
+/// `UnionFind::new(Op(Something Implementing CoLimits Or Limits)`.
 #[derive(Clone, Debug)]
 pub struct Op<C>(pub C);
 
@@ -128,54 +133,54 @@ impl<C: Category> Category for Op<C> {
         self.0.identity(obj)
     }
     /// `arr1 ∘ arr2` in `Op<C>` is just `arr2 ∘ arr1` in `C`.
-    /// In otherwords, arrows are just reversed in `Op<C>`.
+    /// In other words, arrows are just reversed in `Op<C>`.
     fn compose(&self, arr1: &Self::Arrow, arr2: &Self::Arrow) -> Self::Arrow {
         self.0.compose(arr2, arr1)
     }
 }
 
 impl<C: CoLimits> Limits for Op<C> {
-    /// The pullback in `Op<C>` is the pushout in `C`
+    /// The `pullback` in `Op<C>` is the `pushout` in `C`
     fn pullback(
         &self,
         obj1: &C::Object,
         arr1: &C::Arrow,
         obj2: &C::Object,
         arr2: &C::Arrow,
-    ) -> Option<Pullback<&C::Arrow, &C::Object>> {
+    ) -> Option<Pullback<C::Arrow, C::Object>> {
         self.0.pushout(obj1, arr1, obj2, arr2)
     }
 
-    /// The equalizer in `Op<C>` is the coequalizer in `C`
+    /// The `equalizer` in `Op<C>` is the `coequalizer` in `C`
     fn equalizer(
         &self,
         obj: &C::Object,
         arr1: &C::Arrow,
         arr2: &C::Arrow,
-    ) -> Option<Equalizer<&C::Arrow, &C::Object>> {
+    ) -> Option<Equalizer<C::Arrow, C::Object>> {
         self.0.coequalizer(obj, arr1, arr2)
     }
 }
 
 impl<C: Limits> CoLimits for Op<C> {
-    /// The pushout in `Op<C>` is the pullback in `C`
+    /// The `pushout` in `Op<C>` is the `pullback` in `C`
     fn pushout(
         &self,
         obj1: &C::Object,
         arr1: &C::Arrow,
         obj2: &C::Object,
         arr2: &C::Arrow,
-    ) -> Option<Pullback<&C::Arrow, &C::Object>> {
+    ) -> Option<Pullback<C::Arrow, C::Object>> {
         self.0.pullback(obj1, arr1, obj2, arr2)
     }
 
-    /// The coequalizer in `Op<C>` is the equalizer in `C`
+    /// The `coequalizer` in `Op<C>` is the `equalizer` in `C`
     fn coequalizer(
         &self,
         obj: &C::Object,
         arr1: &C::Arrow,
         arr2: &C::Arrow,
-    ) -> Option<Equalizer<&C::Arrow, &C::Object>> {
+    ) -> Option<Equalizer<C::Arrow, C::Object>> {
         self.0.equalizer(obj, arr1, arr2)
     }
 }

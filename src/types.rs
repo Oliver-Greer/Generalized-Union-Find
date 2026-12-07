@@ -3,10 +3,18 @@
 /// [`Id`] is a `u32` by default but is a `u64` if the [`bigids`] feature is enabled.
 #[cfg(not(feature = "bigids"))]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct Id(u32);
+pub struct Id(pub u32);
 #[cfg(feature = "bigids")]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub struct Id(u64);
+pub struct Id(pub u64);
+
+impl Id {
+    /// `a.via(f)` returns the [`Term`] `f ∘ a`.
+    /// This is just a convenient constructor for Terms.
+    pub fn via<A>(self, f: A) -> Term<A> {
+        Term { label: f, id: self }
+    }
+}
 
 /// A [`Term`] is stored in the [Union Find](crate::unionfind::UnionFind)
 /// and consists of a [label](crate::category::Category::Arrow) and an [`Id`].
@@ -21,14 +29,6 @@ pub struct Term<A> {
     /// where ∘ is the [C::compose](crate::category::Category::compose) operation.
     pub label: A,
     pub id: Id,
-}
-
-impl Id {
-    /// `a.via(f)` returns the [`Term`] `f ∘ a`.
-    /// This is just a convenient constructor for Terms.
-    pub fn via<A>(self, f: A) -> Term<A> {
-        Term { label: f, id: self }
-    }
 }
 
 /// Struct representing a contradiction on a [`union`][crate::unionfind::UnionFind::union]
