@@ -1,23 +1,59 @@
 //! Public types for use in the [Union Find](crate::unionfind::UnionFind).
 
-use crate::category::Category;
-
-// `Id` is a `u32` by default but is a `u64` if the [`bigids`] feature is enabled.
+/// [`Id`] is a `u32` by default but is a `u64` if the [`bigids`] feature is enabled.
 #[cfg(not(feature = "bigids"))]
-type Id = u32;
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct Id(pub u32);
 #[cfg(feature = "bigids")]
-type Id = u64;
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct Id(pub u64);
+
+impl Id {
+    /// `a.via(f)` returns the [`Term`] `f ∘ a`.
+    /// This is just a convenient constructor for Terms.
+    pub fn via<A>(self, f: A) -> Term<A> {
+        Term { label: f, id: self }
+    }
+}
 
 /// A [`Term`] is stored in the [Union Find](crate::unionfind::UnionFind)
 /// and consists of a [label](crate::category::Category::Arrow) and an [`Id`].
 /// By default an [`Id`] is a `u32`, but users can
-/// extend (ids)[`Id`] to `u64` by using the optional [`bigids`] feature
+/// extend [`Id`] to `u64` by using the optional [`bigids`] feature
 /// if their usecase requires it.
-pub struct Term<C: Category> {
+#[derive(Clone, Debug)]
+pub struct Term<A> {
     /// The arrow that asserts a commutative relationship
     /// between `id` and its parent in the [Union Find](crate::unionfind::UnionFind) forest.
     /// The relationship can be thought of as asserting: label ∘ parent = id
     /// where ∘ is the [C::compose](crate::category::Category::compose) operation.
-    pub label: C::Arrow,
+    pub label: A,
     pub id: Id,
+}
+
+/// Struct representing a contradiction on a [`union`][crate::unionfind::UnionFind::union]
+/// operation.
+///
+/// This means that the asserted diagram is fundementally incompatible with
+/// the existing implied diagram.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Contradiction;
+
+/// [`Merge`] reports successful [`union`](crate::unionfind::UnionFind::union)
+/// operation actually did.
+///
+/// This is useful information for many applications that use Labeled Union Find.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Merge {
+    /// [`union`][crate::unionfind::UnionFind::union] asserted
+    /// a diagram that was already implied, so nothing changed.
+    Unchanged(Id),
+    /// One existing root was linked under the other.
+    ///
+    /// [`Merge::Linked`] is the new root.
+    Linked(Id),
+    /// A fresh root was created above the old root(s).
+    ///
+    /// [`Merge::Fresh`] is the new root.
+    Fresh(Id),
 }

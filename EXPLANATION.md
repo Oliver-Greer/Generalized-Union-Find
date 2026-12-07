@@ -138,7 +138,7 @@ For labels that do not have inverses, like factor union find, it isn't as simple
   <img width="755" height="537" alt="diagram" src="https://github.com/user-attachments/assets/6da9dff7-732f-407d-82fe-af841a88afab" />
 </p>
 
-Here the new node is E, and it must be unique up to isomorphism.
+Here the new node is E, and it must be unique up to a unique isomorphism (this is important because it covers the group case too, where there are two correct answers).
 
 ## Conclusion
 
