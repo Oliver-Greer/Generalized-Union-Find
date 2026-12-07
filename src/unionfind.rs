@@ -44,8 +44,8 @@ impl<C: Limits> UnionFind<C> {
         self.parents.is_empty()
     }
 
-    pub fn makeset(&mut self, a: C::Object) -> Id {
-        self.parents.push(Node::Root(a));
+    pub fn makeset(&mut self, obj: C::Object) -> Id {
+        self.parents.push(Node::Root(obj));
         Id((self.parents.len() - 1) as u32)
     }
 
@@ -61,28 +61,51 @@ impl<C: Limits> UnionFind<C> {
     /// Compresses with path splitting.
     #[inline(always)]
     pub fn find(&mut self, base: Id) -> (C::Arrow, Id) {
+        self.find_from(base, None)
+    }
+
+    /// Mutable references to two different slots.
+    fn two_mut<T>(v: &mut [T], i: usize, j: usize) -> (&mut T, &mut T) {
+        debug_assert_ne!(i, j);
+        if i < j {
+            let (lo, hi) = v.split_at_mut(j);
+            (&mut lo[i], &mut hi[0])
+        } else {
+            let (lo, hi) = v.split_at_mut(i);
+            (&mut hi[0], &mut lo[j])
+        }
+    }
+
+    /// `find`, with the accumulator passed in. 
+    /// Returns `(acc ∘ l, r)`.
+    /// Passing in a term's label means `union` never clones a stored label.
+    #[inline(always)]
+    fn find_from(&mut self, base: Id, acc: Option<C::Arrow>) -> (C::Arrow, Id) {
         let mut base = base;
-        // start = acc ∘ x
+        // start = acc ∘ base
         // acc stands for accumulator
-        let mut acc: Option<C::Arrow> = None;
+        let mut acc = acc;
         loop {
-            let (label, parent) = match &self.parents[base.0 as usize] {
+            let parent = match &self.parents[base.0 as usize] {
                 Node::Root(obj) => {
                     let acc = acc.unwrap_or_else(|| self.cat.identity(obj));
                     return (acc, base);
                 }
-                Node::Child(label, parent) => (label.clone(), *parent),
+                Node::Child(_, parent) => *parent,
             };
-            if let Node::Child(parent_label, grand) = &self.parents[parent.0 as usize] {
-                // base = label ∘ parent = (label ∘ parent_label) ∘ grand
-                let short = self.cat.compose(&label, parent_label);
-                let grand = *grand;
-                self.parents[base.0 as usize] = Node::Child(short, grand);
+            // base != parent (only roots point at themselves), so both can be borrowed mutably.
+            let (base_node, parent_node) = Self::two_mut(&mut self.parents, base.0 as usize, parent.0 as usize);
+            let Node::Child(label, parent_slot) = base_node else { unreachable!() };
+            // start = acc ∘ base = (acc ∘ label) ∘ parent. Uses label before it is shortened.
+            match &mut acc {
+                Some(arr) => self.cat.compose_assign(arr, label),
+                None => acc = Some(label.clone()),
             }
-            acc = Some(match acc {
-                None => label,
-                Some(arr) => self.cat.compose(&arr, &label),
-            });
+            if let Node::Child(parent_label, grand) = parent_node {
+                // base = label ∘ parent = (label ∘ parent_label) ∘ grand
+                self.cat.compose_assign(label, parent_label);
+                *parent_slot = *grand;
+            }
             base = parent;
         }
     }
@@ -104,10 +127,8 @@ impl<C: Limits> UnionFind<C> {
     /// Since `a` and `b` are of type [`crate::types::Term`],
     /// this means that `union` asserts `a.label ∘ a.id = b.label ∘ b.id`.
     pub fn union(&mut self, a: Term<C::Arrow>, b: Term<C::Arrow>) -> Result<Merge, Contradiction> {
-        let (a_label, a_root) = self.find(a.id);
-        let (b_label, b_root) = self.find(b.id);
-        let f = self.cat.compose(&a.label, &a_label);
-        let g = self.cat.compose(&b.label, &b_label);
+        let (f, a_root) = self.find_from(a.id, Some(a.label));
+        let (g, b_root) = self.find_from(b.id, Some(b.label));
 
         // Roots are different so union performs a pullback
         if a_root != b_root {

@@ -28,6 +28,13 @@ pub trait Category: Sized {
     /// We provide a helper function in [testing] that enforces this property for
     /// a given vector of arrow samples.
     fn compose(&self, arr1: &Self::Arrow, arr2: &Self::Arrow) -> Self::Arrow;
+
+    /// Same as `compose` but overrides in place.
+    /// Saves an allocation when applicable.
+    /// By default just falls through to `compose`.
+    fn compose_assign(&self, arr1: &mut Self::Arrow, arr2: &Self::Arrow) -> () {
+        *arr1 = self.compose(arr1, arr2);
+    }
 }
 
 // ----------------
