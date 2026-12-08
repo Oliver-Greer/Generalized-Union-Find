@@ -8,8 +8,9 @@
 //! would destroy cancellation and change both the pullbacks and equalizers.
 //! `NonZeroU64` enforces this at the label boundary.
 //!
-//! Compute d = gcd(f,g) by Euclid's remainder algorithm, then L = (f/d)*g.
-//! Pullback legs p = L/f and q = L/g satisfy f*p = g*q = L. Universality:
+//! Compute d = gcd(f,g) by Euclid's remainder algorithm. Mathematically,
+//! L = (f/d)*g is the LCM. Compute legs p = g/d = L/f and q = f/d = L/g
+//! directly, without materializing L. Then f*p = g*q = L. Universality:
 //! any cone f*x = g*y has common value k divisible by L, hence uniquely
 //! factors through these legs via the positive integer u = k/L:
 //! x = p*u and y = q*u. Cancellation ensures uniqueness.
@@ -31,10 +32,10 @@
 //! no equalizer (`None`), reported as a contradiction for same-root terms.
 //!
 //! Arithmetic limits: NonZeroU64 represents a bounded part of the infinite
-//! category, not a category closed under all products. Both composition and
-//! LCM use checked multiplication and panic on overflow in every build profile.
-//! LCM divides before multiplying to avoid unnecessary intermediate overflow.
-//! Even if the reduced legs fit, this implementation requires L itself to fit.
+//! category, not a category closed under all products. Composition uses checked
+//! multiplication and panics on overflow in every build profile. Pullback legs
+//! use exact divisions by the positive GCD and always fit, even if the abstract
+//! LCM exceeds u64::MAX. The test-only LCM helper uses checked multiplication.
 //! Overflow never wraps, saturates, or becomes `Contradiction`. All intermediate
 //! path/term products must fit too; panic recovery/rollback is not guaranteed
 //! because find may already have performed path splitting. No big integers or
@@ -63,6 +64,7 @@ fn gcd(f: Factor, g: Factor) -> Factor {
     factor(a)
 }
 
+#[cfg(test)]
 fn lcm(f: Factor, g: Factor) -> Factor {
     factor(
         (f.get() / gcd(f, g))
@@ -92,8 +94,8 @@ impl Category for FactorCategory {
 
 impl Limits for FactorCategory {
     fn pullback(&self, _: &(), f: &Factor, _: &(), g: &Factor) -> Option<Pullback<Factor, ()>> {
-        let common = lcm(*f, *g).get();
-        let (p, q) = (factor(common / f.get()), factor(common / g.get()));
+        let divisor = gcd(*f, *g);
+        let (p, q) = (factor(g.get() / divisor), factor(f.get() / divisor));
         Some(if p.get() == 1 {
             Pullback::LeftIsLimit(q)
         } else if q.get() == 1 {
@@ -365,9 +367,23 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "factor LCM overflow")]
-    fn pullback_overflow_is_not_contradiction() {
-        FactorCategory.pullback(&(), &factor(u64::MAX), &(), &factor(2));
+    fn pullback_legs_fit_when_full_lcm_overflows() {
+        let (p, q) = legs(u64::MAX, 2);
+        assert_eq!((p, q), (factor(2), factor(u64::MAX)));
+        // Widen only the test oracle: the implementation never computes L.
+        assert_eq!(
+            u128::from(u64::MAX) * u128::from(p.get()),
+            2 * u128::from(q.get())
+        );
+        let mut uf = UnionFind::new(FactorCategory);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        let Ok(Merge::Fresh(c)) = uf.union(a.via(factor(u64::MAX)), b.via(factor(2))) else {
+            panic!("expected representable pullback legs");
+        };
+        assert_eq!(uf.find(a), (p, c));
+        assert_eq!(uf.find(b), (q, c));
+        assert_eq!(uf.len(), 3);
     }
 
     #[test]
