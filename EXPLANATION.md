@@ -63,15 +63,13 @@ This says nothing about how many objects there actually are in this category (in
 
 This means at minimum, the source of B, A, and C must all be the object X, the destination of C and g must both be Z', the destination of B and f must both be Y', and the destination of A, and the source of f and g must all be X'. Of course, X, X', Y', and Z' could all be the same object (or only X and X' are the same, or only X and Y', etc), but in every case we know at minimum the above diagram holds.
 
-Note that the choice to say an edge label arrow f between nodes B and A means "traverse A then f and you get to the same place as traversing B" is arbitrary. We could just as easily say it means "traverse B then f and you get to the same place as traversing A", we just get a different diagram. If you choose the other interpretation some different interesting facts fall out. More on that later.
+Note that we are enforcing an interesting invariant here. All of our unknown arrows (the union find nodes) have the same source object in our category. There is no other interpretation. After all we are representing commutative arrow compositions; those compositions must by definition start from the same place.
 
-Note also that we are enforcing an interesting invariant here. All of our unknown arrows (the union find nodes) have the same source object in our category. There is no other interpretation. After all we are representing commutative arrow compositions; those compositions must by definition start from the same place.
-
-Now that we know how to *interpret* what a tree means in this framework we are ready to discuss what `find` and `union` mean in categorical terms.
+Now that we know how to *interpret* what a tree means in this framework we are ready to discuss what `makeset`, `find`, and `union` mean in categorical terms.
 
 ### Makeset
 
-
+Makeset is the simplest of the operations. All it does is create a new unknown arrow (a node). That's it.
 
 ### Find
 

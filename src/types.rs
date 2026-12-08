@@ -34,12 +34,12 @@ pub struct Term<A> {
 /// Struct representing a contradiction on a [`union`][crate::unionfind::UnionFind::union]
 /// operation.
 ///
-/// This means that the asserted diagram is fundementally incompatible with
+/// This means that the asserted diagram is fundamentally incompatible with
 /// the existing implied diagram.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Contradiction;
 
-/// [`Merge`] reports successful [`union`](crate::unionfind::UnionFind::union)
+/// [`Merge`] reports what successful [`union`](crate::unionfind::UnionFind::union)
 /// operation actually did.
 ///
 /// This is useful information for many applications that use Labeled Union Find.
