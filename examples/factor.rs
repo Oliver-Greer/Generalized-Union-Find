@@ -65,7 +65,7 @@ fn gcd(f: Factor, g: Factor) -> Factor {
 
 fn lcm(f: Factor, g: Factor) -> Factor {
     factor(
-        (f.get() / gcd(f, g).get())
+        (f.get() / gcd(f, g))
             .checked_mul(g.get())
             .expect("factor LCM overflow"),
     )
