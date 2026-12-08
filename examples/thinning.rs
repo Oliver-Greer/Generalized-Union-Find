@@ -54,6 +54,17 @@
 //! external dependencies are required; composition allocates one output vector
 //! and pullback allocates its two legs, with no auxiliary intersection vector.
 //!
+//! Equalizer computation takes O(a) time and O(k) output storage; trivial
+//! equalizers need no new arrow. Identity takes O(n) output time/space. Stored
+//! labels may also be cloned by find, and forest traversal costs are separate.
+//! IDs must originate from the same UnionFind instance; dimensions cannot
+//! establish the provenance of a raw numeric ID.
+//!
+//! Source status: exact source verification is incomplete offline. Zucker is
+//! the thinning-union-find precedent. The endpoint convention, pointwise
+//! equalizer proof and universal-property arguments here are stated explicitly
+//! as this example's construction, rather than attributed verbatim to the post.
+//!
 //! Source: Philip Zucker, *Monus, Factor, and Thinning Union Finds* (2026),
 //! "Thinning Union Find": <https://www.philipzucker.com/thin_monus_uf/>.
 //! Here arrows use the conventional small-to-large injection direction;

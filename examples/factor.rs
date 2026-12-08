@@ -41,6 +41,16 @@
 //! because find may already have performed path splitting. No big integers or
 //! external dependencies are used.
 //!
+//! Cost: Euclid's GCD (and hence pullback) takes O(log(min(f,g))) remainder
+//! steps, or O(1) steps if either input is 1, with O(1) auxiliary storage.
+//! Composition/equalizer are O(1) fixed-width operations. Forest traversal is
+//! separate: no union-by-rank complexity claim is made. IDs must originate
+//! from the same UnionFind instance; fabricated/foreign IDs are unsupported.
+//!
+//! Source status: exact source verification is incomplete offline. Zucker is
+//! the factor-union-find precedent; this example supplies its categorical
+//! argument and the reduced-GCD implementation of the mathematical LCM legs.
+//!
 //! Source: Philip Zucker, *Monus, Factor, and Thinning Union Finds* (2026),
 //! "Factor Union Find": <https://www.philipzucker.com/thin_monus_uf/>.
 

@@ -45,6 +45,18 @@
 //! ID from another instance cannot be distinguished by catuf's public Id type.
 //! The library's existing ID capacity/bigids limitations remain unchanged.
 //!
+//! This fulfills the per-class bookkeeping/node-count interpretation of the
+//! example request. It does not demonstrate per-object metadata in a richer
+//! category: the category still has only unit objects/arrows. Acceptance under
+//! a stronger data-bearing-category interpretation requires separate review.
+//! Cost: category operations are O(1); the map uses O(number of classes) space
+//! and expected O(1) lookup/update time, in addition to union/find traversal.
+//! These expectations are not a worst-case HashMap or union-by-rank guarantee.
+//!
+//! Source status: exact source/Section 4 verification is incomplete offline.
+//! The cited paper is conceptual background for class-associated analyses;
+//! the external additive-count wrapper is this example's separate construction.
+//!
 //! Source: Max Willsey et al., *egg: Fast and Extensible Equality Saturation*,
 //! POPL 2021, Section 4, E-Class Analyses:
 //! <https://arxiv.org/abs/2004.03082>.

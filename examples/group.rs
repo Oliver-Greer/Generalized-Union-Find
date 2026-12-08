@@ -27,6 +27,16 @@
 //! tests alone cannot distinguish reversed composition in the generic library.
 //! Nodes denote unknown arrows, not extra objects of the category.
 //!
+//! Cost: category operations take O(1) time and space for this fixed group.
+//! This says nothing about the number of forest edges traversed by find;
+//! catuf uses path splitting without a union-by-rank policy.
+//! IDs passed directly to catuf must come from the same UnionFind instance;
+//! fabricated or foreign IDs are unsupported (numeric IDs carry no provenance).
+//!
+//! Source status: exact source verification is incomplete offline. Zucker is
+//! the labeled-union-find precedent; the cyclic specialization and cancellation/
+//! universal-property arguments above are this example's explicit derivation.
+//!
 //! Sources:
 //! - Tom Leinster, *Basic Category Theory* (2014), categories and limits:
 //!   <https://arxiv.org/abs/1612.09375>.

@@ -32,6 +32,15 @@
 //! must keep all intermediate path/term sums representable. A panic can occur
 //! during path splitting; recovery or transactional rollback is not promised.
 //!
+//! Cost: category operations take O(1) time and space on fixed-width labels.
+//! Forest traversal cost is separate; path splitting does not imply that this
+//! implementation also uses union by rank. IDs must originate from the same
+//! UnionFind instance; raw IDs do not carry instance provenance.
+//!
+//! Source status: exact source verification is incomplete offline. Zucker is
+//! the positive-offset precedent; the categorical factorization and equalizer
+//! arguments above state the reasoning used by this implementation.
+//!
 //! Source: Philip Zucker, *Monus, Factor, and Thinning Union Finds* (2026),
 //! "Positive Offset / Monus Union Find":
 //! <https://www.philipzucker.com/thin_monus_uf/>.
