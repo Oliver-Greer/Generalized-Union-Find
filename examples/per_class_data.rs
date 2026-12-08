@@ -335,4 +335,48 @@ mod tests {
         assert_eq!(uf.union(a, a), Ok(Merge::Unchanged(a)));
         assert_eq!(uf.member_count(a), Ok(u64::MAX));
     }
+
+    #[test]
+    fn short_sequences_match_reference_partitions() {
+        // Exhaust all 16^3 ordered three-merge sequences on four elements.
+        // The oracle relabels a plain partition; it has no roots or parent forest.
+        for sequence in 0..4096usize {
+            let mut uf = CountedUnionFind::new();
+            let ids: [Id; 4] = std::array::from_fn(|_| uf.makeset());
+            let mut classes = [0, 1, 2, 3];
+            let mut choices = sequence;
+            for _ in 0..3 {
+                let pair = choices % 16;
+                choices /= 16;
+                let (a, b) = (pair / 4, pair % 4);
+                uf.union(ids[a], ids[b]).unwrap();
+                let (old, new) = (classes[b], classes[a]);
+                for label in &mut classes {
+                    if *label == old {
+                        *label = new;
+                    }
+                }
+                for i in 0..4 {
+                    let expected =
+                        classes.iter().filter(|&&label| label == classes[i]).count() as u64;
+                    assert_eq!(uf.member_count(ids[i]), Ok(expected));
+                    for j in 0..4 {
+                        assert_eq!(uf.find(ids[i]) == uf.find(ids[j]), classes[i] == classes[j]);
+                    }
+                }
+                assert_metadata(&mut uf, &ids);
+            }
+        }
+    }
+
+    #[test]
+    fn foreign_ids_alias_local_numeric_ids() {
+        let mut local = CountedUnionFind::new();
+        let local_id = local.makeset();
+        let mut foreign = CountedUnionFind::new();
+        let foreign_id = foreign.makeset();
+        assert_eq!(local_id, foreign_id);
+        // This documents the caller precondition, not cross-instance safety.
+        assert_eq!(local.member_count(foreign_id), Ok(1));
+    }
 }

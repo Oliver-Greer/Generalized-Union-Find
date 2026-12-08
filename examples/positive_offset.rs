@@ -260,4 +260,27 @@ mod tests {
         uf.union(b.via(0), c.via(1)).unwrap();
         uf.find(a);
     }
+
+    #[test]
+    fn small_label_unions_reconstruct_constraints() {
+        for f in 0..8u64 {
+            for g in 0..8u64 {
+                let mut uf = UnionFind::new(PositiveOffset);
+                let a = uf.makeset(());
+                let b = uf.makeset(());
+                let merge = uf.union(a.via(f), b.via(g)).unwrap();
+                let (p, ra) = uf.find(a);
+                let (q, rb) = uf.find(b);
+                assert_eq!(ra, rb);
+                assert_eq!(f + p, g + q);
+                assert_eq!(p.min(q), 0);
+                assert_eq!(merge, Merge::Linked(if f >= g { a } else { b }));
+                assert_eq!(uf.union(b.via(g), a.via(f)), Ok(Merge::Unchanged(ra)));
+                assert_eq!(uf.union(a.via(f + 1), b.via(g)), Err(Contradiction));
+                assert_eq!(uf.find(a), (p, ra));
+                assert_eq!(uf.find(b), (q, rb));
+                assert_eq!(uf.len(), 2);
+            }
+        }
+    }
 }

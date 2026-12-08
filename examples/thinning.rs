@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn pullback_commutativity_and_universality() {
-        for n in 0..=3 {
+        for n in 0..=4 {
             for f in arrows(n) {
                 for g in arrows(n) {
                     let (k, p, q) = pullback(&f, &g);
@@ -296,7 +296,7 @@ mod tests {
 
     #[test]
     fn equalizers_and_universality() {
-        for n in 0..=3 {
+        for n in 0..=4 {
             for f in arrows(n) {
                 for g in arrows(n).into_iter().filter(|g| g.domain() == f.domain()) {
                     let (k, e) = match Thinnings.equalizer(&f.domain(), &f, &g).unwrap() {

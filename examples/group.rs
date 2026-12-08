@@ -270,4 +270,28 @@ mod tests {
             assert_eq!(uf.find(a), (Residue::new(7), c));
         }
     }
+
+    #[test]
+    fn numeric_inputs_normalize_and_union_by_residue() {
+        // Independent oracle: residue is the remainder after repeated subtraction.
+        for value in 0..=u16::MAX {
+            let mut remainder = value;
+            while remainder >= 12 {
+                remainder -= 12;
+            }
+            assert_eq!(Residue::new(value).0, remainder as u8);
+        }
+        let mut uf = UnionFind::new(CyclicGroup);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        assert_eq!(
+            uf.union(a.via(Residue::new(13)), b.via(Residue::new(1))),
+            Ok(Merge::Linked(a))
+        );
+        assert_eq!(uf.find(b), (Residue::new(0), a));
+        assert_eq!(
+            uf.union(a.via(Residue::new(25)), b.via(Residue::new(1))),
+            Ok(Merge::Unchanged(a))
+        );
+    }
 }

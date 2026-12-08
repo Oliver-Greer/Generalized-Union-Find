@@ -381,4 +381,56 @@ mod tests {
         uf.union(b.via(factor(1)), c.via(factor(2))).unwrap();
         uf.find(a);
     }
+
+    #[test]
+    fn term_product_overflow_precedes_partition_mutation() {
+        let mut uf = UnionFind::new(FactorCategory);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        let c = uf.makeset(());
+        uf.union(a.via(factor(1)), b.via(factor(u64::MAX))).unwrap();
+        // The oversized input term overflows before any linking can occur.
+        let rejected = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            uf.union(a.via(factor(2)), c.via(factor(1)))
+        }));
+        let payload = rejected.expect_err("expected checked multiplication panic");
+        let message = payload
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| payload.downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        assert!(message.contains("factor composition overflow"));
+        // This fixture has a one-edge path: it does not claim general rollback.
+        assert_eq!(uf.find(a), (factor(u64::MAX), b));
+        assert_eq!(uf.find(c), (factor(1), c));
+        assert_eq!(uf.len(), 3);
+    }
+
+    #[test]
+    fn small_factor_unions_reconstruct_constraints() {
+        for f in 1..=10u64 {
+            for g in 1..=10u64 {
+                let mut uf = UnionFind::new(FactorCategory);
+                let a = uf.makeset(());
+                let b = uf.makeset(());
+                let merge = uf.union(a.via(factor(f)), b.via(factor(g))).unwrap();
+                let (p, ra) = uf.find(a);
+                let (q, rb) = uf.find(b);
+                assert_eq!(ra, rb);
+                assert_eq!(f * p.get(), g * q.get());
+                // Independent search for the least positive common multiple.
+                let common = (1..=f * g).find(|n| n % f == 0 && n % g == 0).unwrap();
+                assert_eq!(f * p.get(), common);
+                assert_eq!(matches!(merge, Merge::Fresh(_)), f % g != 0 && g % f != 0);
+                assert_eq!(
+                    uf.len(),
+                    if matches!(merge, Merge::Fresh(_)) {
+                        3
+                    } else {
+                        2
+                    }
+                );
+            }
+        }
+    }
 }
