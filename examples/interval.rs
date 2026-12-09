@@ -34,7 +34,7 @@ impl Category for Intervals {
 }
 
 impl Limits for Intervals {
-    /// For inclusions into a common superinterval, intersection is their greatest lower bound.
+    /// Inputs are inclusions into a common superinterval.
     fn pullback(
         &self,
         left: &Interval,

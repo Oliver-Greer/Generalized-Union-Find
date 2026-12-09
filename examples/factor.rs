@@ -13,7 +13,6 @@ use catuf::types::{Contradiction, Merge};
 
 type Factor = NonZeroU64;
 
-/// Rejects zero labels.
 fn factor(value: u64) -> Factor {
     Factor::new(value).expect("factor labels must be positive")
 }
