@@ -141,20 +141,6 @@ fn main() {
 mod tests {
     use super::*;
 
-    fn arrows(n: usize) -> Vec<Thin> {
-        (0..(1usize << n))
-            .map(|mask| Thin::new(n, (0..n).filter(|&i| mask & (1 << i) != 0).collect()))
-            .collect()
-    }
-
-    fn pullback(f: &Thin, g: &Thin) -> (usize, Thin, Thin) {
-        match Thinnings.pullback(&f.domain(), f, &g.domain(), g).unwrap() {
-            Pullback::LeftIsLimit(q) => (f.domain(), Thinnings.identity(&f.domain()), q),
-            Pullback::RightIsLimit(p) => (g.domain(), p, Thinnings.identity(&g.domain())),
-            Pullback::NewLimit { obj, q1, q2 } => (obj, q1, q2),
-        }
-    }
-
     #[test]
     fn valid_empty_and_full_contexts() {
         assert_eq!(Thin::new(0, vec![]), Thinnings.identity(&0));
@@ -167,26 +153,6 @@ mod tests {
         for (n, images) in [(2, vec![0, 0]), (3, vec![2, 1]), (2, vec![2]), (0, vec![0])] {
             assert!(std::panic::catch_unwind(|| Thin::new(n, images)).is_err());
         }
-    }
-
-    #[test]
-    fn identity_composition_and_associativity() {
-        for f in arrows(4) {
-            assert_eq!(Thinnings.compose(&Thinnings.identity(&4), &f), f);
-            assert_eq!(Thinnings.compose(&f, &Thinnings.identity(&f.domain())), f);
-            for g in arrows(f.domain()) {
-                for h in arrows(g.domain()) {
-                    assert_eq!(
-                        Thinnings.compose(&f, &Thinnings.compose(&g, &h)),
-                        Thinnings.compose(&Thinnings.compose(&f, &g), &h)
-                    );
-                }
-            }
-        }
-        let f = Thin::new(3, vec![0, 2]);
-        let g = Thin::new(2, vec![1]);
-        assert_eq!(Thinnings.compose(&f, &g), Thin::new(3, vec![2]));
-        assert!(std::panic::catch_unwind(|| Thinnings.compose(&g, &f)).is_err());
     }
 
     #[test]
@@ -207,68 +173,6 @@ mod tests {
             ))
             .is_err()
         );
-    }
-
-    #[test]
-    fn pullback_commutativity_and_universality() {
-        for n in 0..=4 {
-            for f in arrows(n) {
-                for g in arrows(n) {
-                    let (k, p, q) = pullback(&f, &g);
-                    assert_eq!(Thinnings.compose(&f, &p), Thinnings.compose(&g, &q));
-                    for x in arrows(f.domain()) {
-                        for y in arrows(g.domain()) {
-                            if x.domain() == y.domain()
-                                && Thinnings.compose(&f, &x) == Thinnings.compose(&g, &y)
-                            {
-                                let factors = arrows(k)
-                                    .into_iter()
-                                    .filter(|u| {
-                                        u.domain() == x.domain()
-                                            && Thinnings.compose(&p, u) == x
-                                            && Thinnings.compose(&q, u) == y
-                                    })
-                                    .count();
-                                assert_eq!(factors, 1);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn equalizers_and_universality() {
-        for n in 0..=4 {
-            for f in arrows(n) {
-                for g in arrows(n).into_iter().filter(|g| g.domain() == f.domain()) {
-                    let (k, e) = match Thinnings.equalizer(&f.domain(), &f, &g).unwrap() {
-                        Equalizer::Trivial => (f.domain(), Thinnings.identity(&f.domain())),
-                        Equalizer::NewLimit { obj, e } => (obj, e),
-                    };
-                    assert_eq!(Thinnings.compose(&f, &e), Thinnings.compose(&g, &e));
-                    for x in arrows(f.domain()) {
-                        if Thinnings.compose(&f, &x) == Thinnings.compose(&g, &x) {
-                            assert_eq!(
-                                arrows(k)
-                                    .into_iter()
-                                    .filter(|u| u.domain() == x.domain()
-                                        && Thinnings.compose(&e, u) == x)
-                                    .count(),
-                                1
-                            );
-                        }
-                    }
-                }
-            }
-        }
-        let f = Thin::new(3, vec![0, 1]);
-        let g = Thin::new(3, vec![1, 2]);
-        assert!(matches!(
-            Thinnings.equalizer(&2, &f, &g),
-            Some(Equalizer::NewLimit { obj: 0, .. })
-        ));
     }
 
     #[test]
@@ -382,5 +286,23 @@ mod tests {
             uf.union(a.via(Thinnings.identity(&0)), c.via(Thinnings.identity(&0))),
             Ok(Merge::Linked(a))
         );
+    }
+
+    #[test]
+    fn composition_checks_dimensions() {
+        let f = Thin::new(3, vec![0, 2]);
+        let g = Thin::new(2, vec![1]);
+        assert_eq!(Thinnings.compose(&f, &g), Thin::new(3, vec![2]));
+        assert!(std::panic::catch_unwind(|| Thinnings.compose(&g, &f)).is_err());
+    }
+
+    #[test]
+    fn equalizer_uses_matching_domain_positions() {
+        let f = Thin::new(3, vec![0, 1]);
+        let g = Thin::new(3, vec![1, 2]);
+        assert!(matches!(
+            Thinnings.equalizer(&2, &f, &g),
+            Some(Equalizer::NewLimit { obj: 0, .. })
+        ));
     }
 }

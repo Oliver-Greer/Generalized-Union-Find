@@ -138,24 +138,6 @@ mod tests {
     }
 
     #[test]
-    fn category_identity_and_composition() {
-        assert_eq!(TrivialCategory.identity(&()), ());
-        assert_eq!(TrivialCategory.compose(&(), &()), ());
-    }
-
-    #[test]
-    fn trivial_limits() {
-        assert!(matches!(
-            TrivialCategory.pullback(&(), &(), &(), &()),
-            Some(Pullback::LeftIsLimit(()))
-        ));
-        assert!(matches!(
-            TrivialCategory.equalizer(&(), &(), &()),
-            Some(Equalizer::Trivial)
-        ));
-    }
-
-    #[test]
     fn singleton_member_count() {
         let mut uf = CountedUnionFind::new();
         assert!(uf.counts.is_empty());

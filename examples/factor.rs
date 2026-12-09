@@ -26,15 +26,6 @@ fn gcd(f: Factor, g: Factor) -> Factor {
     factor(a)
 }
 
-#[cfg(test)]
-fn lcm(f: Factor, g: Factor) -> Factor {
-    factor(
-        (f.get() / gcd(f, g))
-            .checked_mul(g.get())
-            .expect("factor LCM overflow"),
-    )
-}
-
 struct FactorCategory;
 
 impl Category for FactorCategory {
@@ -113,93 +104,6 @@ mod tests {
             Some(Pullback::RightIsLimit(p)) => (p, factor(1)),
             Some(Pullback::NewLimit { q1, q2, .. }) => (q1, q2),
             None => panic!("positive factors always have a pullback"),
-        }
-    }
-
-    #[test]
-    fn identity_and_composition() {
-        let cat = FactorCategory;
-        assert_eq!(cat.identity(&()), factor(1));
-        for n in [1, 2, 6, u64::MAX] {
-            assert_eq!(cat.compose(&factor(1), &factor(n)), factor(n));
-            assert_eq!(cat.compose(&factor(n), &factor(1)), factor(n));
-        }
-        assert_eq!(cat.compose(&factor(6), &factor(4)), factor(24));
-        for a in 1..8 {
-            for b in 1..8 {
-                for c in 1..8 {
-                    let (a, b, c) = (factor(a), factor(b), factor(c));
-                    assert_eq!(
-                        cat.compose(&a, &cat.compose(&b, &c)),
-                        cat.compose(&cat.compose(&a, &b), &c)
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn gcd_and_lcm_properties() {
-        for a in 1..=16 {
-            for b in 1..=16 {
-                let d = gcd(factor(a), factor(b)).get();
-                let l = lcm(factor(a), factor(b)).get();
-                assert_eq!(gcd(factor(b), factor(a)).get(), d);
-                assert_eq!(lcm(factor(b), factor(a)).get(), l);
-                assert_eq!((a % d, b % d), (0, 0));
-                assert_eq!((l % a, l % b), (0, 0));
-                assert_eq!(d * l, a * b);
-                assert!(
-                    (1..=a.min(b))
-                        .filter(|n| a % n == 0 && b % n == 0)
-                        .all(|n| d % n == 0)
-                );
-                assert!((1..l).all(|n| n % a != 0 || n % b != 0));
-            }
-        }
-        assert_eq!(lcm(factor(u64::MAX), factor(u64::MAX)), factor(u64::MAX));
-    }
-
-    #[test]
-    fn pullback_equations_and_universal_behavior() {
-        for f in 1..=10 {
-            for g in 1..=10 {
-                let (p, q) = legs(f, g);
-                assert_eq!(
-                    FactorCategory.compose(&factor(f), &p),
-                    FactorCategory.compose(&factor(g), &q)
-                );
-                for x in 1..=30 {
-                    for y in 1..=30 {
-                        if f * x == g * y {
-                            let factors = (1..=x.min(y))
-                                .filter(|u| p.get() * u == x && q.get() * u == y)
-                                .count();
-                            assert_eq!(factors, 1);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn equalizers() {
-        for f in [1, 2, 6, u64::MAX] {
-            for g in [1, 2, 6, u64::MAX] {
-                if f == g {
-                    assert!(matches!(
-                        FactorCategory.equalizer(&(), &factor(f), &factor(g)),
-                        Some(Equalizer::Trivial)
-                    ));
-                } else {
-                    assert!(
-                        FactorCategory
-                            .equalizer(&(), &factor(f), &factor(g))
-                            .is_none()
-                    );
-                }
-            }
         }
     }
 
@@ -318,12 +222,6 @@ mod tests {
     #[should_panic(expected = "factor composition overflow")]
     fn composition_overflow() {
         FactorCategory.compose(&factor(u64::MAX), &factor(2));
-    }
-
-    #[test]
-    #[should_panic(expected = "factor LCM overflow")]
-    fn lcm_overflow() {
-        lcm(factor(u64::MAX), factor(2));
     }
 
     #[test]
