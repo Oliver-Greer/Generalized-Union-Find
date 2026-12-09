@@ -1,6 +1,6 @@
 //! - Category: the one-object category of the additive monoid of natural numbers.
 //! - Arrows: nonnegative offsets, composed by addition with identity 0.
-//! - Pullback: legs max(f, g) - f and max(f, g) - g.
+//! - Pullback: legs max(f, g) - f or max(f, g) - g. Never a new node.
 //! - Equalizer: identity for equal offsets, nonexistent otherwise.
 //!
 //! Source: [Zucker, Monus, Factor, and Thinning Union Finds](https://www.philipzucker.com/thin_monus_uf/).
