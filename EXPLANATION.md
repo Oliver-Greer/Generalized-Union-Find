@@ -138,6 +138,8 @@ For labels that do not have inverses, like factor union find, it isn't as simple
 
 Here the new node is E, and it must be unique up to a unique isomorphism (this is important because it covers the group case too, where there are two correct answers).
 
+The above example can be traced out similarly for the case where the nodes that are being unioned share a root. In this case, the union must compute the equalizer. This is left as an exercise for the reader (heh).
+
 ## Conclusion
 
 In general we have shown that labels that form categories with pullbacks can have their limits stored in a labeled union find. This general construction covers group union find, factor union find, thinning union find, as well as many other interesting cases.

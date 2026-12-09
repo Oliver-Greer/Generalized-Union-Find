@@ -1,6 +1,7 @@
 //! Module containing public traits for defining categories with Limits.
 //!
 //! We automatically support CoLimits as well.
+//! TODO: Docuementation for pullbacks/equalizers, and examples
 
 use std::fmt::Debug;
 
