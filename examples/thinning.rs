@@ -1,74 +1,9 @@
-//! Thinning union-find over finite ordered contexts and increasing injections.
+//! - Category: finite ordered contexts, represented by their sizes.
+//! - Arrows: increasing injections represented by sorted image indices and a codomain size.
+//! - Pullback: image intersection with its preimages in both source contexts.
+//! - Equalizer: the domain positions where parallel injections agree.
 //!
-//! Run: `cargo run --offline --example thinning`.
-//! Test: `cargo test --offline --example thinning`.
-//!
-//! Objects are sizes n representing contexts [0,n). An arrow n -> m is a
-//! strictly increasing list of n distinct indices below m: the images of the
-//! source variables in the destination context. This models order-preserving
-//! variable renaming/weakening, not permutations, substitution, or typed
-//! contexts. Empty contexts and their unique injections are included.
-//!
-//! `Thin` stores the codomain size and sorted image indices; domain size is
-//! the list length. Its constructor rejects duplicates, disorder and out-of-range
-//! positions. Identity on n is [0,...,n-1]. For f:b->c and g:a->b,
-//! compose(f,g):a->c has images f[g[i]]. This is f ∘ g, NOT g ∘ f.
-//! Construction and composition are linear in their output size.
-//!
-//! For f:a->c and g:b->c, merge their sorted images in O(a+b) time.
-//! Their intersection has size k. Each common position gives a preimage index
-//! in a and b, producing pullback legs p:k->a and q:k->b with f ∘ p=g ∘ q.
-//! Any cone x:s->a,y:s->b with f ∘ x=g ∘ y selects only common positions.
-//! Their ranks in the sorted intersection determine a unique increasing map
-//! u:s->k with p ∘ u=x and q ∘ u=y: this is the universal property.
-//! If a leg is identity we reuse that root; otherwise union creates a k-root.
-//! For images [0,2] and [1,2] in context 3, k=1 and both legs are [1]:
-//! only common position 2 remains. A disjoint intersection gives k=0.
-//!
-//! Equalizers are different from image intersections. For parallel arrows
-//! f,g:a->b retain the domain indices i where f[i]=g[i]. The injection
-//! e:k->a of those indices satisfies f ∘ e=g ∘ e. Any equalizing injection
-//! selects those indices and factors uniquely through e. Equal arrows return
-//! `Trivial`; a proper restriction returns `NewLimit`, including k=0.
-//!
-//! Actual catuf orientation: a node is an unknown arrow S->n, a parent edge
-//! child=label ∘ parent has label root_context->child_context, and find returns
-//! precisely that composite label. `a.via(f)` is f ∘ a. Thus makeset(a) and
-//! makeset(b) accept labels a->c and b->c into the SAME codomain. `NewLimit`
-//! passes p as q1 and q as q2; equalizer e attaches the old root under k.
-//! The root object changes to the smaller context, without changing the
-//! codomain of existing node arrows. Tests exercise noncommuting composition.
-//!
-//! Limits exist for every well-typed cospan/parallel pair here, so valid
-//! constraints never yield `Contradiction`: even a zero-sized context is a
-//! legitimate solution. This describes unknown arrows whose shared source S
-//! is not fixed by catuf. A separately required nonempty S could make an empty
-//! limit impossible, but enforcing such a requirement is outside this example.
-//!
-//! The generic API does not encode arrow endpoints or original node sizes in
-//! Rust types. This implementation checks dimensions at composition and limit
-//! calls and panics on malformed inputs; those are API errors, not mathematical
-//! contradictions. Raw Id::via cannot validate a term in isolation. An invalid
-//! call may already have compressed paths; no rollback is promised. Sizes are
-//! usize and storage is bounded by memory. No numeric offset arithmetic or
-//! external dependencies are required; composition allocates one output vector
-//! and pullback allocates its two legs, with no auxiliary intersection vector.
-//!
-//! Equalizer computation takes O(a) time and O(k) output storage; trivial
-//! equalizers need no new arrow. Identity takes O(n) output time/space. Stored
-//! labels may also be cloned by find, and forest traversal costs are separate.
-//! IDs must originate from the same UnionFind instance; dimensions cannot
-//! establish the provenance of a raw numeric ID.
-//!
-//! Source status: exact source verification is incomplete offline. Zucker is
-//! the thinning-union-find precedent. The endpoint convention, pointwise
-//! equalizer proof and universal-property arguments here are stated explicitly
-//! as this example's construction, rather than attributed verbatim to the post.
-//!
-//! Source: Philip Zucker, *Monus, Factor, and Thinning Union Finds* (2026),
-//! "Thinning Union Find": <https://www.philipzucker.com/thin_monus_uf/>.
-//! Here arrows use the conventional small-to-large injection direction;
-//! endpoint checks and composition above define the convention explicitly.
+//! Source: [Zucker, Monus, Factor, and Thinning Union Finds](https://www.philipzucker.com/thin_monus_uf/).
 
 use catuf::UnionFind;
 use catuf::category::{Category, Equalizer, Limits, Pullback};
@@ -82,6 +17,7 @@ struct Thin {
 }
 
 impl Thin {
+    /// Requires strictly increasing indices within the codomain.
     fn new(codomain: usize, images: Vec<usize>) -> Self {
         assert!(
             images.iter().all(|&i| i < codomain),
@@ -99,7 +35,6 @@ impl Thin {
     }
 
     fn is_identity(&self) -> bool {
-        // A sorted injection n->n can only be identity.
         self.domain() == self.codomain
     }
 }
@@ -114,6 +49,7 @@ impl Category for Thinnings {
         Thin::new(n, (0..n).collect())
     }
 
+    /// Returns f after g, requiring matching intermediate dimensions.
     fn compose(&self, f: &Thin, g: &Thin) -> Thin {
         assert_eq!(g.codomain, f.domain(), "composition dimension mismatch");
         Thin::new(f.codomain, g.images.iter().map(|&i| f.images[i]).collect())
@@ -205,7 +141,6 @@ fn main() {
 mod tests {
     use super::*;
 
-    // Enumerate every injection with a given codomain (small contexts only).
     fn arrows(n: usize) -> Vec<Thin> {
         (0..(1usize << n))
             .map(|mask| Thin::new(n, (0..n).filter(|&i| mask & (1 << i) != 0).collect()))
@@ -251,8 +186,6 @@ mod tests {
         let f = Thin::new(3, vec![0, 2]);
         let g = Thin::new(2, vec![1]);
         assert_eq!(Thinnings.compose(&f, &g), Thin::new(3, vec![2]));
-        // Arrows 1->2 and 2->3 do not compose in reverse:
-        // endpoint checking exposes the composition orientation.
         assert!(std::panic::catch_unwind(|| Thinnings.compose(&g, &f)).is_err());
     }
 
@@ -330,8 +263,6 @@ mod tests {
                 }
             }
         }
-        // Intersection is {1}, but it occurs at different domain indices:
-        // the equalizer is empty, NOT a singleton intersection.
         let f = Thin::new(3, vec![0, 1]);
         let g = Thin::new(3, vec![1, 2]);
         assert!(matches!(

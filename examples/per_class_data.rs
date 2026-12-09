@@ -1,65 +1,9 @@
-//! Per-class member counts around catuf, using only its public API.
+//! - Category: the terminal category, with external member counts in a wrapper.
+//! - Arrows: the unique unit arrow.
+//! - Pullback: the unique object with identity legs.
+//! - Equalizer: always trivial.
 //!
-//! Run: `cargo run --offline --example per_class_data`.
-//! Test: `cargo test --offline --example per_class_data`.
-//!
-//! The terminal category has one object () and one morphism (), its identity.
-//! Composition always returns (). Pullbacks have two identity legs, so we
-//! choose LeftIsLimit(()); equalizers are always Trivial. Every cone factors
-//! uniquely because there is only one arrow. This gives ordinary union-find.
-//!
-//! Counts are external metadata, not categorical objects or labels. The private
-//! wrapper owns the UnionFind and a map from canonical roots to member counts.
-//! A user makeset contributes exactly one. Before union, find both roots and
-//! compute their checked sum only if distinct. After successful union, remove
-//! the old root entries and store the count at the root returned by Merge.
-//! Repeated/same-class unions preserve the count, even with noncanonical IDs.
-//! Find/path splitting changes edges, not class membership or root metadata.
-//!
-//! Only makeset counts a user element: no count is inferred from UnionFind::len.
-//! This category always links existing roots and never creates internal fresh
-//! roots. Bookkeeping nevertheless uses the returned Merge root, including
-//! Fresh, without adding a member for a representative. This is not a generic
-//! metadata wrapper for arbitrary categories or label actions.
-//!
-//! The terminal category cannot produce Contradiction. The wrapper propagates
-//! a library Err before updating metadata, but that branch is unreachable with
-//! this category; tests do not invent a failing categorical limit. Invalid IDs
-//! and count overflow are separately reported wrapper errors. Bounds are checked
-//! before find; counts are checked before union, so these rejections preserve
-//! partitions/counts (overflow checking may already have compressed paths).
-//! Counts use checked u64 addition; overflow returns CountError::Overflow rather
-//! than wrapping or saturating. Allocation failure/panic rollback is not offered.
-//! Test-only synthetic counts exercise overflow without creating 2^64 elements.
-//!
-//! Relation to e-class analyses: class-associated information follows the
-//! canonical representative when classes merge. In egg, analyses support
-//! semilattice-style combination of information about equivalent expressions.
-//! Addition of disjoint member counts is NOT idempotent: n+n != n. It is safe
-//! here only because distinct classes contain disjoint user elements, and the
-//! wrapper guards against combining the same class twice. This example does
-//! not implement egg's analysis framework, rebuilding or expression analysis.
-//!
-//! Limitations: all mutation must go through the wrapper; exposing mutable uf
-//! would bypass bookkeeping. IDs must originate from this instance; a same-valued
-//! ID from another instance cannot be distinguished by catuf's public Id type.
-//! The library's existing ID capacity/bigids limitations remain unchanged.
-//!
-//! This fulfills the per-class bookkeeping/node-count interpretation of the
-//! example request. It does not demonstrate per-object metadata in a richer
-//! category: the category still has only unit objects/arrows. Acceptance under
-//! a stronger data-bearing-category interpretation requires separate review.
-//! Cost: category operations are O(1); the map uses O(number of classes) space
-//! and expected O(1) lookup/update time, in addition to union/find traversal.
-//! These expectations are not a worst-case HashMap or union-by-rank guarantee.
-//!
-//! Source status: exact source/Section 4 verification is incomplete offline.
-//! The cited paper is conceptual background for class-associated analyses;
-//! the external additive-count wrapper is this example's separate construction.
-//!
-//! Source: Max Willsey et al., *egg: Fast and Extensible Equality Saturation*,
-//! POPL 2021, Section 4, E-Class Analyses:
-//! <https://arxiv.org/abs/2004.03082>.
+//! Background: [Willsey et al., egg (POPL 2021)](https://arxiv.org/abs/2004.03082).
 
 use std::collections::HashMap;
 
@@ -132,7 +76,6 @@ impl CountedUnionFind {
     }
 
     fn union(&mut self, a: Id, b: Id) -> Result<Merge, CountError> {
-        // Validate both before any find, so an invalid second ID has no effects.
         self.validate(a)?;
         self.validate(b)?;
         let left = self.uf.find(a).1;
@@ -151,7 +94,6 @@ impl CountedUnionFind {
         let root = match merge {
             Merge::Unchanged(root) | Merge::Linked(root) | Merge::Fresh(root) => root,
         };
-        // Commit metadata only after the underlying union succeeds.
         self.counts.remove(&left);
         self.counts.remove(&right);
         self.counts.insert(root, count);
@@ -323,8 +265,6 @@ mod tests {
         for &id in &ids[1..] {
             assert!(matches!(uf.union(id, ids[0]), Ok(Merge::Linked(_))));
         }
-        // This category creates no internal nodes: only one metadata entry
-        // survives, holding six USER members, not six roots plus a representative.
         assert_eq!(uf.uf.len(), ids.len());
         assert_eq!(uf.counts.len(), 1);
         assert_eq!(uf.member_count(ids[0]), Ok(6));
@@ -336,22 +276,18 @@ mod tests {
     fn overflow_rejection_is_atomic() {
         let mut uf = CountedUnionFind::new();
         let [a, b] = std::array::from_fn(|_| uf.makeset());
-        // Synthetic fixture solely to reach the otherwise impractical boundary.
         uf.counts.insert(a, u64::MAX);
         let before = uf.counts.clone();
         assert_eq!(uf.union(a, b), Err(CountError::Overflow));
         assert_eq!(uf.counts, before);
         assert_eq!(uf.find(a), Ok(a));
         assert_eq!(uf.find(b), Ok(b));
-        // Same-class union does not add, even at the boundary.
         assert_eq!(uf.union(a, a), Ok(Merge::Unchanged(a)));
         assert_eq!(uf.member_count(a), Ok(u64::MAX));
     }
 
     #[test]
     fn short_sequences_match_reference_partitions() {
-        // Exhaust all 16^3 ordered three-merge sequences on four elements.
-        // The oracle relabels a plain partition; it has no roots or parent forest.
         for sequence in 0..4096usize {
             let mut uf = CountedUnionFind::new();
             let ids: [Id; 4] = std::array::from_fn(|_| uf.makeset());
@@ -388,7 +324,6 @@ mod tests {
         let mut foreign = CountedUnionFind::new();
         let foreign_id = foreign.makeset();
         assert_eq!(local_id, foreign_id);
-        // This documents the caller precondition, not cross-instance safety.
         assert_eq!(local.member_count(foreign_id), Ok(1));
     }
 }

@@ -1,58 +1,9 @@
-//! Factor union-find: the one-object category of positive integers under ×.
+//! - Category: the one-object category of positive integers under multiplication.
+//! - Arrows: positive factors, composed by multiplication with identity 1.
+//! - Pullback: legs g / gcd(f, g) and f / gcd(f, g).
+//! - Equalizer: identity for equal factors, nonexistent otherwise.
 //!
-//! Run: `cargo run --offline --example factor`.
-//! Test: `cargo test --offline --example factor`.
-//!
-//! The sole object is `()`. Morphisms are strictly positive integers, identity
-//! is 1, and composition f ∘ g is multiplication f*g. Zero is excluded: it
-//! would destroy cancellation and change both the pullbacks and equalizers.
-//! `NonZeroU64` enforces this at the label boundary.
-//!
-//! Compute d = gcd(f,g) by Euclid's remainder algorithm. Mathematically,
-//! L = (f/d)*g is the LCM. Compute legs p = g/d = L/f and q = f/d = L/g
-//! directly, without materializing L. Then f*p = g*q = L. Universality:
-//! any cone f*x = g*y has common value k divisible by L, hence uniquely
-//! factors through these legs via the positive integer u = k/L:
-//! x = p*u and y = q*u. Cancellation ensures uniqueness.
-//!
-//! In catuf, `a.via(f)` denotes f ∘ a, and `find(a)` returns (l,r) with
-//! a = l ∘ r. `LeftIsLimit(q)` retains a and attaches b with label q when
-//! p=1; `RightIsLimit(p)` retains b when q=1. Otherwise `NewLimit` creates
-//! a fresh root c with a=p*c and b=q*c. The implementation passes p as q1
-//! and q as q2, matching the actual union code. Multiplication is commutative,
-//! so these tests cannot detect reversed composition in the generic library.
-//! Roots are unknown arrows, not additional objects in this category.
-//!
-//! For 6*a = 4*b, L=12, p=2, q=3. Neither leg is identity, so union creates
-//! c and find returns (2,c) for a and (3,c) for b. No original root suffices:
-//! neither 6 nor 4 divides the other. Repeating the constraint creates no root.
-//!
-//! Equalizers follow positive-integer cancellation: f*e=g*e implies f=g.
-//! Equal arrows have the identity equalizer (`Trivial`); unequal arrows have
-//! no equalizer (`None`), reported as a contradiction for same-root terms.
-//!
-//! Arithmetic limits: NonZeroU64 represents a bounded part of the infinite
-//! category, not a category closed under all products. Composition uses checked
-//! multiplication and panics on overflow in every build profile. Pullback legs
-//! use exact divisions by the positive GCD and always fit, even if the abstract
-//! LCM exceeds u64::MAX. The test-only LCM helper uses checked multiplication.
-//! Overflow never wraps, saturates, or becomes `Contradiction`. All intermediate
-//! path/term products must fit too; panic recovery/rollback is not guaranteed
-//! because find may already have performed path splitting. No big integers or
-//! external dependencies are used.
-//!
-//! Cost: Euclid's GCD (and hence pullback) takes O(log(min(f,g))) remainder
-//! steps, or O(1) steps if either input is 1, with O(1) auxiliary storage.
-//! Composition/equalizer are O(1) fixed-width operations. Forest traversal is
-//! separate: no union-by-rank complexity claim is made. IDs must originate
-//! from the same UnionFind instance; fabricated/foreign IDs are unsupported.
-//!
-//! Source status: exact source verification is incomplete offline. Zucker is
-//! the factor-union-find precedent; this example supplies its categorical
-//! argument and the reduced-GCD implementation of the mathematical LCM legs.
-//!
-//! Source: Philip Zucker, *Monus, Factor, and Thinning Union Finds* (2026),
-//! "Factor Union Find": <https://www.philipzucker.com/thin_monus_uf/>.
+//! Source: [Zucker, Monus, Factor, and Thinning Union Finds](https://www.philipzucker.com/thin_monus_uf/).
 
 use std::num::NonZeroU64;
 
@@ -62,6 +13,7 @@ use catuf::types::{Contradiction, Merge};
 
 type Factor = NonZeroU64;
 
+/// Rejects zero labels.
 fn factor(value: u64) -> Factor {
     Factor::new(value).expect("factor labels must be positive")
 }
@@ -93,6 +45,7 @@ impl Category for FactorCategory {
         factor(1)
     }
 
+    /// Panics if the factor product exceeds u64::MAX.
     fn compose(&self, f: &Factor, g: &Factor) -> Factor {
         factor(
             f.get()
@@ -204,7 +157,6 @@ mod tests {
                 assert!((1..l).all(|n| n % a != 0 || n % b != 0));
             }
         }
-        // Divide first: a*a overflows, but lcm(a,a) must still succeed.
         assert_eq!(lcm(factor(u64::MAX), factor(u64::MAX)), factor(u64::MAX));
     }
 
@@ -220,7 +172,6 @@ mod tests {
                 for x in 1..=30 {
                     for y in 1..=30 {
                         if f * x == g * y {
-                            // Since p,q >= 1, any factor u is <= x and <= y.
                             let factors = (1..=x.min(y))
                                 .filter(|u| p.get() * u == x && q.get() * u == y)
                                 .count();
@@ -306,7 +257,6 @@ mod tests {
             panic!("expected fresh root");
         };
         let d = uf.makeset(());
-        // c = 5*d, hence a = 10*d and b = 15*d.
         assert_eq!(
             uf.union(c.via(factor(1)), d.via(factor(5))),
             Ok(Merge::Linked(d))
@@ -380,7 +330,6 @@ mod tests {
     fn pullback_legs_fit_when_full_lcm_overflows() {
         let (p, q) = legs(u64::MAX, 2);
         assert_eq!((p, q), (factor(2), factor(u64::MAX)));
-        // Widen only the test oracle: the implementation never computes L.
         assert_eq!(
             u128::from(u64::MAX) * u128::from(p.get()),
             2 * u128::from(q.get())
@@ -415,7 +364,6 @@ mod tests {
         let b = uf.makeset(());
         let c = uf.makeset(());
         uf.union(a.via(factor(1)), b.via(factor(u64::MAX))).unwrap();
-        // The oversized input term overflows before any linking can occur.
         let rejected = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             uf.union(a.via(factor(2)), c.via(factor(1)))
         }));
@@ -426,7 +374,6 @@ mod tests {
             .or_else(|| payload.downcast_ref::<&str>().copied())
             .unwrap_or("");
         assert!(message.contains("factor composition overflow"));
-        // This fixture has a one-edge path: it does not claim general rollback.
         assert_eq!(uf.find(a), (factor(u64::MAX), b));
         assert_eq!(uf.find(c), (factor(1), c));
         assert_eq!(uf.len(), 3);
@@ -444,7 +391,6 @@ mod tests {
                 let (q, rb) = uf.find(b);
                 assert_eq!(ra, rb);
                 assert_eq!(f * p.get(), g * q.get());
-                // Independent search for the least positive common multiple.
                 let common = (1..=f * g).find(|n| n % f == 0 && n % g == 0).unwrap();
                 assert_eq!(f * p.get(), common);
                 assert_eq!(matches!(merge, Merge::Fresh(_)), f % g != 0 && g % f != 0);

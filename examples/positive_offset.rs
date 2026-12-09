@@ -1,49 +1,9 @@
-//! Labeled union-find with nonnegative offsets (the additive monoid N).
+//! - Category: the one-object category of the additive monoid of natural numbers.
+//! - Arrows: nonnegative offsets, composed by addition with identity 0.
+//! - Pullback: legs max(f, g) - f and max(f, g) - g.
+//! - Equalizer: identity for equal offsets, nonexistent otherwise.
 //!
-//! Run: `cargo run --offline --example positive_offset`.
-//! Test: `cargo test --offline --example positive_offset`.
-//!
-//! There is one object, `()`. Morphisms are natural numbers including zero;
-//! composition f ∘ g is f + g, and identity is zero. Negative labels are
-//! forbidden: they are not morphisms in N. Unlike a group, this monoid cannot
-//! reverse an arbitrary arrow, so the pullback chooses the linking direction.
-//!
-//! For labels f and g, let m = max(f, g). Pullback legs are p = m - f and
-//! q = m - g, satisfying f + p = g + q. At least one leg is zero. If f >= g,
-//! `LeftIsLimit(f - g)` keeps the left root; otherwise `RightIsLimit(g - f)`
-//! keeps the right root. Thus 1 + a = 2 + b gives a = 1 + b, never b = -1 + a.
-//!
-//! Universality: for any cone f + x = g + y, if f >= g then y = (f-g) + x,
-//! and the unique factor through the pullback is u = x. If f < g, the unique
-//! factor is u = y. These differences are nonnegative by the chosen branch.
-//! Equalizers use cancellation: f + e = g + e requires f = g. Equal labels
-//! return the identity equalizer (`Trivial`); distinct labels have no equalizer
-//! (`None`), so union reports `Contradiction` for inconsistent same-root terms.
-//!
-//! `a.via(f)` denotes f ∘ a; `find(a)` returns (l, r) with a = l ∘ r.
-//! `LeftIsLimit` attaches the right root under the left, and vice versa.
-//! This follows catuf's composition orientation, although commutative addition
-//! cannot expose reversed composition in the general implementation.
-//!
-//! Representation limit: u64 represents only a bounded part of N, not a closed
-//! finite category. Composition uses checked_add and panics on overflow in
-//! every build profile; it never wraps, saturates, or reports overflow as a
-//! mathematical contradiction. Pullback differences cannot overflow. Callers
-//! must keep all intermediate path/term sums representable. A panic can occur
-//! during path splitting; recovery or transactional rollback is not promised.
-//!
-//! Cost: category operations take O(1) time and space on fixed-width labels.
-//! Forest traversal cost is separate; path splitting does not imply that this
-//! implementation also uses union by rank. IDs must originate from the same
-//! UnionFind instance; raw IDs do not carry instance provenance.
-//!
-//! Source status: exact source verification is incomplete offline. Zucker is
-//! the positive-offset precedent; the categorical factorization and equalizer
-//! arguments above state the reasoning used by this implementation.
-//!
-//! Source: Philip Zucker, *Monus, Factor, and Thinning Union Finds* (2026),
-//! "Positive Offset / Monus Union Find":
-//! <https://www.philipzucker.com/thin_monus_uf/>.
+//! Source: [Zucker, Monus, Factor, and Thinning Union Finds](https://www.philipzucker.com/thin_monus_uf/).
 
 use catuf::UnionFind;
 use catuf::category::{Category, Equalizer, Limits, Pullback};
@@ -59,6 +19,7 @@ impl Category for PositiveOffset {
         0
     }
 
+    /// Panics if the offset sum exceeds u64::MAX.
     fn compose(&self, f: &u64, g: &u64) -> u64 {
         f.checked_add(*g).expect("positive-offset label overflow")
     }
@@ -90,7 +51,6 @@ fn main() {
     assert_eq!(uf.find(a), (1, b));
     println!("1 + a = 2 + b implies a = 1 + b");
 
-    // Reversing the term order exercises LeftIsLimit in a fresh forest.
     let mut reversed = UnionFind::new(PositiveOffset);
     let a = reversed.makeset(());
     let b = reversed.makeset(());
@@ -140,8 +100,6 @@ mod tests {
                 for x in 0..16 {
                     for y in 0..16 {
                         if f + x == g + y {
-                            // The zero leg makes the factor equal to x or y,
-                            // so 0..16 includes every possible factor here.
                             let factors = (0..16).filter(|&u| p + u == x && q + u == y).count();
                             assert_eq!(factors, 1);
                         }
