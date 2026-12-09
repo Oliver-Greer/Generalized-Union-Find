@@ -1,0 +1,308 @@
+//! - Category: finite ordered contexts, represented by their sizes.
+//! - Arrows: increasing injections represented by sorted image indices and a codomain size.
+//! - Pullback: image intersection with its preimages in both source contexts.
+//! - Equalizer: the domain positions where parallel injections agree.
+//!
+//! Source: [Zucker, Monus, Factor, and Thinning Union Finds](https://www.philipzucker.com/thin_monus_uf/).
+
+use catuf::UnionFind;
+use catuf::category::{Category, Equalizer, Limits, Pullback};
+use catuf::types::Merge;
+use std::cmp::Ordering;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Thin {
+    codomain: usize,
+    images: Vec<usize>,
+}
+
+impl Thin {
+    /// Requires strictly increasing indices within the codomain.
+    fn new(codomain: usize, images: Vec<usize>) -> Self {
+        assert!(
+            images.iter().all(|&i| i < codomain),
+            "thinning index out of range"
+        );
+        assert!(
+            images.windows(2).all(|w| w[0] < w[1]),
+            "thinning indices must strictly increase"
+        );
+        Self { codomain, images }
+    }
+
+    fn domain(&self) -> usize {
+        self.images.len()
+    }
+
+    fn is_identity(&self) -> bool {
+        self.domain() == self.codomain
+    }
+}
+
+struct Thinnings;
+
+impl Category for Thinnings {
+    type Object = usize;
+    type Arrow = Thin;
+
+    fn identity(&self, &n: &usize) -> Thin {
+        Thin::new(n, (0..n).collect())
+    }
+
+    /// Returns f after g, requiring matching intermediate dimensions.
+    fn compose(&self, f: &Thin, g: &Thin) -> Thin {
+        assert_eq!(g.codomain, f.domain(), "composition dimension mismatch");
+        Thin::new(f.codomain, g.images.iter().map(|&i| f.images[i]).collect())
+    }
+}
+
+impl Limits for Thinnings {
+    fn pullback(
+        &self,
+        &a: &usize,
+        f: &Thin,
+        &b: &usize,
+        g: &Thin,
+    ) -> Option<Pullback<Thin, usize>> {
+        assert_eq!(a, f.domain(), "left domain mismatch");
+        assert_eq!(b, g.domain(), "right domain mismatch");
+        assert_eq!(f.codomain, g.codomain, "pullback codomain mismatch");
+        let (mut i, mut j) = (0, 0);
+        let (mut left, mut right) = (Vec::new(), Vec::new());
+        while i < a && j < b {
+            match f.images[i].cmp(&g.images[j]) {
+                Ordering::Less => i += 1,
+                Ordering::Greater => j += 1,
+                Ordering::Equal => {
+                    left.push(i);
+                    right.push(j);
+                    i += 1;
+                    j += 1;
+                }
+            }
+        }
+        let k = left.len();
+        let (p, q) = (Thin::new(a, left), Thin::new(b, right));
+        Some(if p.is_identity() {
+            Pullback::LeftIsLimit(q)
+        } else if q.is_identity() {
+            Pullback::RightIsLimit(p)
+        } else {
+            Pullback::NewLimit {
+                obj: k,
+                q1: p,
+                q2: q,
+            }
+        })
+    }
+
+    fn equalizer(&self, &a: &usize, f: &Thin, g: &Thin) -> Option<Equalizer<Thin, usize>> {
+        assert_eq!(a, f.domain(), "left domain mismatch");
+        assert_eq!(a, g.domain(), "right domain mismatch");
+        assert_eq!(f.codomain, g.codomain, "equalizer codomain mismatch");
+        Some(if f == g {
+            Equalizer::Trivial
+        } else {
+            let images = f
+                .images
+                .iter()
+                .zip(&g.images)
+                .enumerate()
+                .filter_map(|(i, (x, y))| (x == y).then_some(i))
+                .collect();
+            let e = Thin::new(a, images);
+            Equalizer::NewLimit { obj: e.domain(), e }
+        })
+    }
+}
+
+fn main() {
+    let (f, g) = (Thin::new(3, vec![0, 2]), Thin::new(3, vec![1, 2]));
+    let mut uf = UnionFind::new(Thinnings);
+    let a = uf.makeset(2);
+    let b = uf.makeset(2);
+    let Ok(Merge::Fresh(c)) = uf.union(a.via(f.clone()), b.via(g.clone())) else {
+        panic!("expected one-position fresh root");
+    };
+    let (p, root_a) = uf.find(a);
+    let (q, root_b) = uf.find(b);
+    assert_eq!((root_a, root_b), (c, c));
+    assert_eq!(p, Thin::new(2, vec![1]));
+    assert_eq!(q, Thin::new(2, vec![1]));
+    assert_eq!(*uf.class_obj(c), 1);
+    let common = Thinnings.compose(&f, &p);
+    assert_eq!(common, Thinnings.compose(&g, &q));
+    println!("[0, 2] and [1, 2] into context 3 share {:?}", common.images);
+    println!("Fresh root {c:?} has context size 1; both parent legs select [1]");
+    assert_eq!(uf.union(a.via(f), b.via(g)), Ok(Merge::Unchanged(c)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn valid_empty_and_full_contexts() {
+        assert_eq!(Thin::new(0, vec![]), Thinnings.identity(&0));
+        assert_eq!(Thin::new(4, vec![0, 1, 2, 3]), Thinnings.identity(&4));
+        assert_eq!(Thin::new(4, vec![]).domain(), 0);
+    }
+
+    #[test]
+    fn invalid_thinnings() {
+        for (n, images) in [(2, vec![0, 0]), (3, vec![2, 1]), (2, vec![2]), (0, vec![0])] {
+            assert!(std::panic::catch_unwind(|| Thin::new(n, images)).is_err());
+        }
+    }
+
+    #[test]
+    fn invalid_dimensions() {
+        let f = Thin::new(3, vec![0, 2]);
+        let g = Thin::new(4, vec![0, 2]);
+        assert!(std::panic::catch_unwind(|| Thinnings.pullback(&1, &f, &2, &f)).is_err());
+        assert!(std::panic::catch_unwind(|| Thinnings.pullback(&2, &f, &1, &f)).is_err());
+        assert!(std::panic::catch_unwind(|| Thinnings.pullback(&2, &f, &2, &g)).is_err());
+        assert!(std::panic::catch_unwind(|| Thinnings.equalizer(&1, &f, &f)).is_err());
+        assert!(std::panic::catch_unwind(|| Thinnings.equalizer(&2, &f, &g)).is_err());
+        let mut uf = UnionFind::new(Thinnings);
+        let a = uf.makeset(1);
+        let b = uf.makeset(2);
+        assert!(
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+                || uf.union(a.via(f.clone()), b.via(f.clone()))
+            ))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn fresh_root_and_repeated_union() {
+        let mut uf = UnionFind::new(Thinnings);
+        let a = uf.makeset(2);
+        let b = uf.makeset(2);
+        let f = Thin::new(3, vec![0, 2]);
+        let g = Thin::new(3, vec![1, 2]);
+        let Ok(Merge::Fresh(c)) = uf.union(a.via(f.clone()), b.via(g.clone())) else {
+            panic!("fresh root expected");
+        };
+        assert_ne!(c, a);
+        assert_ne!(c, b);
+        assert_eq!(*uf.class_obj(a), 1);
+        assert_eq!(uf.find(a), (Thin::new(2, vec![1]), c));
+        assert_eq!(uf.find(b), (Thin::new(2, vec![1]), c));
+        for _ in 0..3 {
+            assert_eq!(
+                uf.union(a.via(f.clone()), b.via(g.clone())),
+                Ok(Merge::Unchanged(c))
+            );
+            assert_eq!(
+                uf.union(b.via(g.clone()), a.via(f.clone())),
+                Ok(Merge::Unchanged(c))
+            );
+        }
+        assert_eq!(uf.len(), 3);
+    }
+
+    #[test]
+    fn different_sizes_and_existing_root_reuse() {
+        for reverse in [false, true] {
+            let mut uf = UnionFind::new(Thinnings);
+            let a = uf.makeset(1);
+            let b = uf.makeset(3);
+            let f = Thin::new(4, vec![2]);
+            let g = Thin::new(4, vec![0, 2, 3]);
+            let result = if reverse {
+                uf.union(b.via(g), a.via(f))
+            } else {
+                uf.union(a.via(f), b.via(g))
+            };
+            assert_eq!(result, Ok(Merge::Linked(a)));
+            assert_eq!(uf.find(b), (Thin::new(3, vec![1]), a));
+            assert_eq!(uf.len(), 2);
+        }
+    }
+
+    #[test]
+    fn path_splitting_preserves_orientation() {
+        let mut uf = UnionFind::new(Thinnings);
+        let a = uf.makeset(3);
+        let b = uf.makeset(2);
+        let c = uf.makeset(1);
+        uf.union(
+            a.via(Thinnings.identity(&3)),
+            b.via(Thin::new(3, vec![0, 2])),
+        )
+        .unwrap();
+        uf.union(b.via(Thinnings.identity(&2)), c.via(Thin::new(2, vec![1])))
+            .unwrap();
+        for _ in 0..3 {
+            assert_eq!(uf.find(a), (Thin::new(3, vec![2]), c));
+            assert_eq!(uf.find(b), (Thin::new(2, vec![1]), c));
+            assert_eq!(*uf.class_obj(a), 1);
+        }
+    }
+
+    #[test]
+    fn same_root_equalizer_restricts_context() {
+        let mut uf = UnionFind::new(Thinnings);
+        let a = uf.makeset(2);
+        let f = Thin::new(3, vec![0, 2]);
+        let g = Thin::new(3, vec![1, 2]);
+        let Ok(Merge::Fresh(c)) = uf.union(a.via(f.clone()), a.via(g.clone())) else {
+            panic!("equalizer root expected");
+        };
+        assert_eq!(uf.find(a), (Thin::new(2, vec![1]), c));
+        assert_eq!(*uf.class_obj(a), 1);
+        assert_eq!(uf.union(a.via(f), a.via(g)), Ok(Merge::Unchanged(c)));
+    }
+
+    #[test]
+    fn disjoint_images_give_empty_solution_not_contradiction() {
+        let mut uf = UnionFind::new(Thinnings);
+        let a = uf.makeset(1);
+        let b = uf.makeset(1);
+        let Ok(Merge::Fresh(c)) =
+            uf.union(a.via(Thin::new(2, vec![0])), b.via(Thin::new(2, vec![1])))
+        else {
+            panic!("empty root expected");
+        };
+        assert_eq!(*uf.class_obj(c), 0);
+        assert_eq!(uf.find(a), (Thin::new(1, vec![]), c));
+        assert_eq!(uf.find(b), (Thin::new(1, vec![]), c));
+    }
+
+    #[test]
+    fn empty_and_identity_unions() {
+        let mut uf = UnionFind::new(Thinnings);
+        let a = uf.makeset(0);
+        let b = uf.makeset(2);
+        assert_eq!(
+            uf.union(a.via(Thin::new(2, vec![])), b.via(Thinnings.identity(&2))),
+            Ok(Merge::Linked(a))
+        );
+        assert_eq!(uf.find(b), (Thin::new(2, vec![]), a));
+        let c = uf.makeset(0);
+        assert_eq!(
+            uf.union(a.via(Thinnings.identity(&0)), c.via(Thinnings.identity(&0))),
+            Ok(Merge::Linked(a))
+        );
+    }
+
+    #[test]
+    fn composition_checks_dimensions() {
+        let f = Thin::new(3, vec![0, 2]);
+        let g = Thin::new(2, vec![1]);
+        assert_eq!(Thinnings.compose(&f, &g), Thin::new(3, vec![2]));
+        assert!(std::panic::catch_unwind(|| Thinnings.compose(&g, &f)).is_err());
+    }
+
+    #[test]
+    fn equalizer_uses_matching_domain_positions() {
+        let f = Thin::new(3, vec![0, 1]);
+        let g = Thin::new(3, vec![1, 2]);
+        assert!(matches!(
+            Thinnings.equalizer(&2, &f, &g),
+            Some(Equalizer::NewLimit { obj: 0, .. })
+        ));
+    }
+}

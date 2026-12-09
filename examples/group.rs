@@ -1,0 +1,166 @@
+//! - Category: the one-object category of the cyclic group Z/12Z.
+//! - Arrows: residues modulo 12, composed by addition with identity 0.
+//! - Pullback: legs 0 and f - g modulo 12.
+//! - Equalizer: identity for equal residues, nonexistent otherwise.
+//!
+//! Source: [Zucker, Monus, Factor, and Thinning Union Finds](https://www.philipzucker.com/thin_monus_uf/).
+
+use catuf::UnionFind;
+use catuf::category::{Category, Equalizer, Limits, Pullback};
+use catuf::types::{Contradiction, Merge};
+
+const MODULUS: u16 = 12;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Residue(u8);
+
+impl Residue {
+    fn new(value: u16) -> Self {
+        Self((value % MODULUS) as u8)
+    }
+
+    fn inverse(self) -> Self {
+        Self::new(MODULUS - u16::from(self.0))
+    }
+}
+
+struct CyclicGroup;
+
+impl Category for CyclicGroup {
+    type Object = ();
+    type Arrow = Residue;
+
+    fn identity(&self, _: &()) -> Residue {
+        Residue::new(0)
+    }
+
+    fn compose(&self, f: &Residue, g: &Residue) -> Residue {
+        Residue::new(u16::from(f.0) + u16::from(g.0))
+    }
+}
+
+impl Limits for CyclicGroup {
+    fn pullback(&self, _: &(), f: &Residue, _: &(), g: &Residue) -> Option<Pullback<Residue, ()>> {
+        Some(Pullback::LeftIsLimit(self.compose(&g.inverse(), f)))
+    }
+
+    fn equalizer(&self, _: &(), f: &Residue, g: &Residue) -> Option<Equalizer<Residue, ()>> {
+        if f == g {
+            Some(Equalizer::Trivial)
+        } else {
+            None
+        }
+    }
+}
+
+fn main() {
+    let mut uf = UnionFind::new(CyclicGroup);
+    let a = uf.makeset(());
+    let b = uf.makeset(());
+
+    assert_eq!(
+        uf.union(a.via(Residue::new(9)), b.via(Residue::new(3))),
+        Ok(Merge::Linked(a))
+    );
+    let (label, root) = uf.find(b);
+    assert_eq!((label, root), (Residue::new(6), a));
+    println!("Z/12Z: b = {} + a (root {root:?})", label.0);
+
+    assert_eq!(
+        uf.union(b.via(Residue::new(0)), a.via(Residue::new(5))),
+        Err(Contradiction)
+    );
+    println!("Rejected contradictory constraint b = 5 + a");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labeled_union() {
+        let mut uf = UnionFind::new(CyclicGroup);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        assert_eq!(uf.find(a), (Residue::new(0), a));
+        assert_eq!(
+            uf.union(a.via(Residue::new(9)), b.via(Residue::new(3))),
+            Ok(Merge::Linked(a))
+        );
+        assert_eq!(uf.find(b), (Residue::new(6), a));
+        assert_eq!(uf.len(), 2);
+    }
+
+    #[test]
+    fn repeated_union() {
+        let mut uf = UnionFind::new(CyclicGroup);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        uf.union(a.via(Residue::new(9)), b.via(Residue::new(3)))
+            .unwrap();
+        for _ in 0..3 {
+            assert_eq!(
+                uf.union(a.via(Residue::new(9)), b.via(Residue::new(3))),
+                Ok(Merge::Unchanged(a))
+            );
+            assert_eq!(
+                uf.union(b.via(Residue::new(3)), a.via(Residue::new(9))),
+                Ok(Merge::Unchanged(a))
+            );
+        }
+        assert_eq!(uf.len(), 2);
+    }
+
+    #[test]
+    fn contradictions_preserve_relationships() {
+        let mut uf = UnionFind::new(CyclicGroup);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        uf.union(a.via(Residue::new(9)), b.via(Residue::new(3)))
+            .unwrap();
+        assert_eq!(
+            uf.union(a.via(Residue::new(0)), a.via(Residue::new(1))),
+            Err(Contradiction)
+        );
+        assert_eq!(
+            uf.union(b.via(Residue::new(0)), a.via(Residue::new(5))),
+            Err(Contradiction)
+        );
+        assert_eq!(uf.find(b), (Residue::new(6), a));
+        assert_eq!(uf.len(), 2);
+    }
+
+    #[test]
+    fn path_splitting_preserves_composed_labels() {
+        let mut uf = UnionFind::new(CyclicGroup);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        let c = uf.makeset(());
+        uf.union(a.via(Residue::new(8)), b.via(Residue::new(0)))
+            .unwrap();
+        uf.union(c.via(Residue::new(7)), a.via(Residue::new(0)))
+            .unwrap();
+        for _ in 0..3 {
+            assert_eq!(uf.find(b), (Residue::new(3), c));
+            assert_eq!(uf.find(a), (Residue::new(7), c));
+        }
+    }
+
+    #[test]
+    fn numeric_inputs_normalize_and_union_by_residue() {
+        assert_eq!(Residue::new(13), Residue(1));
+        assert_eq!(Residue::new(u16::MAX), Residue(3));
+        let mut uf = UnionFind::new(CyclicGroup);
+        let a = uf.makeset(());
+        let b = uf.makeset(());
+        assert_eq!(
+            uf.union(a.via(Residue::new(13)), b.via(Residue::new(1))),
+            Ok(Merge::Linked(a))
+        );
+        assert_eq!(uf.find(b), (Residue::new(0), a));
+        assert_eq!(
+            uf.union(a.via(Residue::new(25)), b.via(Residue::new(1))),
+            Ok(Merge::Unchanged(a))
+        );
+    }
+}
