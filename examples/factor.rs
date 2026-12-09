@@ -1,6 +1,6 @@
 //! - Category: the one-object category of positive integers under multiplication.
 //! - Arrows: positive factors, composed by multiplication with identity 1.
-//! - Pullback: legs g / gcd(f, g) and f / gcd(f, g).
+//! - Pullback: legs lcm(f, g) / f and lcm(f, g) / f (computed with gcd for efficiency)
 //! - Equalizer: identity for equal factors, nonexistent otherwise.
 //!
 //! Source: [Zucker, Monus, Factor, and Thinning Union Finds](https://www.philipzucker.com/thin_monus_uf/).
