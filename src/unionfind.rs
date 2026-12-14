@@ -1,6 +1,5 @@
 //! Path compression Labeled Union Find implementation over a
 //! category C with Limits/CoLimits.
-//! TODO: More documentation for public fn
 
 use crate::category::{Category, Equalizer, Limits, Pullback};
 use crate::types::{Contradiction, Id, Merge, Term};
@@ -20,12 +19,16 @@ pub struct UnionFind<C: Limits> {
     /// The category this UnionFind is parameterized over.
     cat: C,
     /// Parents vector containing either Child nodes or Roots.
-    /// Stores the larger of `C::Object` and (C::Arrow, Id)
+    /// Stores the larger of `C::Object` and `(C::Arrow, Id)`
     /// so it is inefficient for large objects.
     parents: Vec<Node<C>>,
 }
 
 impl<C: Limits> UnionFind<C> {
+    /// Creates a new [`UnionFind`] over category `C`.
+    /// The parents vector starts out empty.
+    /// If you want to preallocate for a specific number of nodes,
+    /// use [`with_capacity`]
     pub fn new(cat: C) -> Self {
         UnionFind {
             cat,
@@ -33,23 +36,39 @@ impl<C: Limits> UnionFind<C> {
         }
     }
 
+    /// Creates a new [`UnionFind`] over category `C` with capacity
+    /// `capacity` preallocated.
+    pub fn with_capacity(cat: C, capacity: usize) -> Self {
+        UnionFind {
+            cat,
+            parents: Vec::with_capacity(capacity),
+        }
+    }
+
+    /// Returns the category [`UnionFind`] is parameterized over.
     pub fn category(&self) -> &C {
         &self.cat
     }
 
+    /// Returns the number of nodes in the [`UnionFind`].
     pub fn len(&self) -> usize {
         self.parents.len()
     }
 
+    /// Returns `true` when the [`UnionFind`] contains no nodes,
+    /// otherwise returns false.
     pub fn is_empty(&self) -> bool {
         self.parents.is_empty()
     }
 
+    /// Creates a new class in the [`UnionFind`].
+    /// The class stores object `obj` in category `C`.
     pub fn makeset(&mut self, obj: C::Object) -> Id {
         self.parents.push(Node::Root(obj));
         Id((self.parents.len() - 1) as u32)
     }
 
+    // Returns the object in category `C` that a root Id stores.
     #[inline(always)]
     fn root_obj(&self, root: Id) -> &C::Object {
         match &self.parents[root.0 as usize] {
@@ -78,7 +97,7 @@ impl<C: Limits> UnionFind<C> {
         }
     }
 
-    /// `find`, with the accumulator passed in. 
+    /// `find`, with the accumulator passed in.
     /// Returns `(acc ∘ l, r)`.
     /// Passing in a term's label means `union` never clones a stored label.
     #[inline(always)]
@@ -96,8 +115,11 @@ impl<C: Limits> UnionFind<C> {
                 Node::Child(_, parent) => *parent,
             };
             // base != parent (only roots point at themselves), so both can be borrowed mutably.
-            let (base_node, parent_node) = Self::two_mut(&mut self.parents, base.0 as usize, parent.0 as usize);
-            let Node::Child(label, parent_slot) = base_node else { unreachable!() };
+            let (base_node, parent_node) =
+                Self::two_mut(&mut self.parents, base.0 as usize, parent.0 as usize);
+            let Node::Child(label, parent_slot) = base_node else {
+                unreachable!()
+            };
             // start = acc ∘ base = (acc ∘ label) ∘ parent. Uses label before it is composed.
             match &mut acc {
                 Some(arr) => self.cat.compose_assign(arr, label),
@@ -128,7 +150,11 @@ impl<C: Limits> UnionFind<C> {
     ///
     /// Since `term1` and `term2` are of type [`crate::types::Term`],
     /// this means that `union` asserts `term1.label ∘ term1.id = term2.label ∘ term2.id`.
-    pub fn union(&mut self, term1: Term<C::Arrow>, term2: Term<C::Arrow>) -> Result<Merge, Contradiction> {
+    pub fn union(
+        &mut self,
+        term1: Term<C::Arrow>,
+        term2: Term<C::Arrow>,
+    ) -> Result<Merge, Contradiction> {
         let (term1_composed_label, term1_root) = self.find_from(term1.id, Some(term1.label));
         let (term2_composed_label, term2_root) = self.find_from(term2.id, Some(term2.label));
 
@@ -136,7 +162,12 @@ impl<C: Limits> UnionFind<C> {
         if term1_root != term2_root {
             let pullback = self
                 .cat
-                .pullback(self.root_obj(term1_root), &term1_composed_label, self.root_obj(term2_root), &term2_composed_label)
+                .pullback(
+                    self.root_obj(term1_root),
+                    &term1_composed_label,
+                    self.root_obj(term2_root),
+                    &term2_composed_label,
+                )
                 .ok_or(Contradiction)?;
             Ok(match pullback {
                 // If left is limit we have b_root under a_root
@@ -162,7 +193,11 @@ impl<C: Limits> UnionFind<C> {
         else {
             let equalizer = self
                 .cat
-                .equalizer(self.root_obj(term1_root), &term1_composed_label, &term2_composed_label)
+                .equalizer(
+                    self.root_obj(term1_root),
+                    &term1_composed_label,
+                    &term2_composed_label,
+                )
                 .ok_or(Contradiction)?;
             Ok(match equalizer {
                 Equalizer::Trivial => Merge::Unchanged(term1_root),

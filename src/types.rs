@@ -23,7 +23,7 @@ impl Id {
 /// By default an [`Id`] is a `u32`, but users can
 /// extend [`Id`] to `u64` by using the optional [`bigids`] feature
 /// if their usecase requires it.
-/// 
+///
 /// Term here might be an imprecise term (hehe), its motivated by egraph stuff
 #[derive(Clone, Debug)]
 pub struct Term<A> {
@@ -45,11 +45,11 @@ pub struct Contradiction;
 
 /// [`Merge`] reports what a successful [`union`](crate::unionfind::UnionFind::union)
 /// operation actually accomplished.
-/// 
+///
 /// Unchanged means the asserted diagram is already represented exactly.
-/// 
+///
 /// Linked means a one args root was hung under the other, but a fresh id was not created.
-/// 
+///
 /// Fresh means a new id was created and both roots (args) were hung under it. (this is a bad name?)
 ///
 /// This is useful information for many applications that use Labeled Union Find.
