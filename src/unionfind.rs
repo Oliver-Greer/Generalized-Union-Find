@@ -150,6 +150,11 @@ impl<C: Limits> UnionFind<C> {
         }
     }
 
+    pub fn variatic_union(&mut self, terms: &[Term<C::Arrow>]) -> Merge {
+        debug_assert!(terms.len() > 1);
+        todo!()
+    }
+
     // ----------------
     // Private Helpers
     // ----------------

@@ -50,6 +50,12 @@ pub enum Pullback<A, O> {
     NewLimit { obj: O, q1: A, q2: A },
 }
 
+// pub enum WidePullback<'a, A, O> {
+//     RightIsLimit(A),
+//     LeftIsLimit(A),
+//     NewLimit { obj: O, q1: &'a[A], q2: &'a[A] },
+// }
+
 /// An equalizer can only be either trivial (`Trivial`)
 /// or non-trivial (`NewLimit`). `Trivial` means `f = g` already.
 ///
@@ -60,6 +66,8 @@ pub enum Equalizer<A, O> {
     NewLimit { obj: O, e: A },
 }
 
+//pub type WideEqualizer<A, O> = Equalizer<A, O>;
+
 /// Limits api for defining pullbacks and equalizers.
 /// A [pullback][Limits::pullback] solves the equation:
 /// [`compose(arr1, obj1) = compose(arr2, obj2)`][Category::compose],
@@ -67,7 +75,9 @@ pub enum Equalizer<A, O> {
 /// An [equalizer][Limits::equalizer] solves the equation:
 /// [`compose(arr1, obj) = compose(arr2, obj)`][Category::compose].
 pub trait Limits: Category {
-    ///
+    /// A [pullback][Limits::pullback] solves the equation:
+    /// [`compose(arr1, obj1) = compose(arr2, obj2)`][Category::compose].
+    /// It may not exist.
     fn pullback(
         &self,
         obj1: &Self::Object,
@@ -76,13 +86,26 @@ pub trait Limits: Category {
         arr2: &Self::Arrow,
     ) -> Option<Pullback<Self::Arrow, Self::Object>>;
 
-    ///
+    /// An [equalizer][Limits::equalizer] solves the equation:
+    /// [`compose(arr1, obj) = compose(arr2, obj)`][Category::compose].
+    /// It may not exist.
     fn equalizer(
         &self,
         obj: &Self::Object,
         arr1: &Self::Arrow,
         arr2: &Self::Arrow,
     ) -> Option<Equalizer<Self::Arrow, Self::Object>>;
+
+    // A [wide_pullback][Limits::wide_pullback] is a generalization of the binary pullback.
+    // It takes in a list of object arrow pairs and returns a unique object and a list of arrows.
+    // The requirement on the input pairs is that they must form a wide cospan.
+    // ie if each input arrow is some function f_i : A_i -> C, object C must be identical for all i.
+    // fn wide_pullback(&self, pairs: &[(Self::Object, Self::Arrow)]) -> Option<WidePullback<Self::Arrow, Self::Object>>;
+
+    // A [wide_equalizer][Limits::wide_equalizer] is a generalization of the binary equalizer.
+    // It takes in a list of arrows pair and an object and returns a unique object and arrow.
+    // If each input arrow is some function f_i : A -> C, objects A and C must be identical for all i.
+    // fn wide_equalizer(&self, obj: Self::Object, arrows: &[Self::Arrow]) -> Option<WideEqualizer<Self::Arrow, Self::Object>>;
 }
 
 /// CoLimits api for defining pushouts and coequalizers.
