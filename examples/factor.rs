@@ -75,7 +75,7 @@ fn main() {
     let mut uf = UnionFind::new(FactorCategory);
     let a = uf.makeset(());
     let b = uf.makeset(());
-    let Ok(Merge::Fresh(c)) = uf.union(a.via(factor(6)), b.via(factor(4))) else {
+    let Ok(Merge::NewRoot(c)) = uf.union(a.via(factor(6)), b.via(factor(4))) else {
         panic!("expected a fresh representative");
     };
     assert_eq!(uf.find(a), (factor(2), c));

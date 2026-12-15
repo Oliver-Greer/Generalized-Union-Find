@@ -11,8 +11,6 @@ pub struct Id(pub u64);
 impl Id {
     /// `a.via(f)` returns the [`Term`] `f ∘ a`.
     /// This is just a convenient constructor for Terms.
-    /// TODO: Maybe `first` or something is a better name?
-    /// want something that is more "morphism"/"arrow" centric.
     pub fn via<A>(self, f: A) -> Term<A> {
         Term { label: f, id: self }
     }
@@ -23,8 +21,6 @@ impl Id {
 /// By default an [`Id`] is a `u32`, but users can
 /// extend [`Id`] to `u64` by using the optional [`bigids`] feature
 /// if their usecase requires it.
-///
-/// Term here might be an imprecise term (hehe), its motivated by egraph stuff
 #[derive(Clone, Debug)]
 pub struct Term<A> {
     /// The arrow that asserts a commutative relationship
@@ -62,8 +58,8 @@ pub enum Merge {
     ///
     /// [`Merge::Linked`] is the new root.
     Linked(Id),
-    /// A fresh root was created above the old root(s).
+    /// A new root was created above the old root(s).
     ///
-    /// [`Merge::Fresh`] is the new root.
-    Fresh(Id),
+    /// [`Merge::NewRoot`] is the new root.
+    NewRoot(Id),
 }

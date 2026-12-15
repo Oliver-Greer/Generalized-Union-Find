@@ -121,7 +121,7 @@ fn main() {
     let mut uf = UnionFind::new(Thinnings);
     let a = uf.makeset(2);
     let b = uf.makeset(2);
-    let Ok(Merge::Fresh(c)) = uf.union(a.via(f.clone()), b.via(g.clone())) else {
+    let Ok(Merge::NewRoot(c)) = uf.union(a.via(f.clone()), b.via(g.clone())) else {
         panic!("expected one-position fresh root");
     };
     let (p, root_a) = uf.find(a);
